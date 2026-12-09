@@ -1,6 +1,6 @@
 """
 Single file: run with `streamlit run app.py`
-Requirements: pip install streamlit plotly pandas
+Requirements: pip install -r requirements.txt
 """
 
 from __future__ import annotations
@@ -64,7 +64,6 @@ FLAGS = {
     "PAK": ["#1B8A4B", "#FFFFFF"],
 }
 
-# Coordinates for small/island nations so they have large, tappable pins on the map
 SMALL_COUNTRY_PINS = {
     "SGP": (1.3521, 103.8198),
     "MUS": (-20.3484, 57.5522),
@@ -499,10 +498,20 @@ st.markdown(
         cursor: pointer;
     }
 
-    div.stButton > button:hover {
+    div.stButton > button:hover:not(:disabled) {
         border-color: #D9B56D;
         color: #F1D9A5;
         background: #202E4D;
+    }
+
+    div.stButton > button:focus-visible {
+        outline: 2px solid #F1D9A5;
+        outline-offset: 2px;
+    }
+
+    div.stButton > button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
     }
 
     @media(max-width: 768px) {
@@ -1738,34 +1747,50 @@ COUNTRIES = {
     },
 }
 
+COUNTRY_CODES = list(COUNTRIES.keys())
+
 
 # ============================================================
-# SESSION STATE & CALLBACKS (RELIABLE SINGLE-TAP NAVIGATION)
+# SESSION STATE & CENTRALIZED CONTROLLERS
 # ============================================================
 
-if "selected_iso" not in st.session_state:
-    st.session_state.selected_iso = None
-
-if "language" not in st.session_state:
-    st.session_state.language = "English"
-
-if "map_nonce" not in st.session_state:
-    st.session_state.map_nonce = 0
+st.session_state.setdefault("selected_iso", None)
+st.session_state.setdefault("language", "English")
+st.session_state.setdefault("map_nonce", 0)
+st.session_state.setdefault("dir_search", "")
+st.session_state.setdefault("dir_cat_idx", 0)
+st.session_state.setdefault("sidebar_iso", "")
 
 
-def cb_select_country(iso: str):
-    if iso in COUNTRIES:
+def select_country(iso: str | None) -> None:
+    """Single source of truth for opening a country detail view."""
+    if iso and iso in COUNTRIES:
         st.session_state.selected_iso = iso
+        st.session_state.sidebar_iso = iso
 
 
-def cb_back_to_map():
+def reset_to_map() -> None:
+    """Return to the map view and bump map_nonce so old selections never replay."""
     st.session_state.selected_iso = None
     st.session_state.map_nonce += 1
 
 
-def cb_set_lang(widget_key: str):
+def on_language_change(widget_key: str) -> None:
     choice = st.session_state.get(widget_key, "English")
     st.session_state.language = "Hindi" if choice == "हिन्दी" else "English"
+
+
+def on_category_change(options: list[str]) -> None:
+    chosen = st.session_state.get("dir_category_select")
+    if chosen in options:
+        st.session_state.dir_cat_idx = options.index(chosen)
+    else:
+        st.session_state.dir_cat_idx = 0
+
+
+def on_sidebar_select_change(label_to_iso: dict[str, str]) -> None:
+    chosen_label = st.session_state.get("sidebar_country_select", "")
+    st.session_state.sidebar_iso = label_to_iso.get(chosen_label, "")
 
 
 def is_hindi() -> bool:
@@ -1781,37 +1806,63 @@ def safe_text(value: str) -> str:
 
 
 # ============================================================
-# MAP BUILDER (CHOROPLETH + TAPPABLE PINS FOR SMALL NATIONS)
+# CACHED DATA & MAP BUILDER
 # ============================================================
 
-def build_flag_map() -> go.Figure:
-    codes = list(COUNTRIES.keys())
-    n = len(codes)
+@st.cache_data(show_spinner=False)
+def get_search_index() -> dict[str, str]:
+    """Pre-compute lowercase searchable text per country once."""
+    index: dict[str, str] = {}
+    for iso, data in COUNTRIES.items():
+        index[iso] = " ".join([
+            iso,
+            data["name"],
+            data["name_hi"],
+            data["official"],
+            data["category"],
+            data["category_hi"],
+            data["period"],
+            data["period_hi"],
+            data["theme"],
+            data["theme_hi"],
+            data["en"],
+            data["hi"],
+            " ".join(data["evidence"]),
+            " ".join(data["evidence_hi"]),
+        ]).lower()
+    return index
 
-    fills = [palette(code)[0] for code in codes]
-    edges = [palette(code)[1] if len(palette(code)) > 1 else "#FFFFFF" for code in codes]
+
+@st.cache_data(show_spinner=False)
+def build_flag_map(lang: str) -> go.Figure:
+    """Cache the Plotly choropleth + small-country pin figure per language."""
+    hindi = lang == "Hindi"
+    n = len(COUNTRY_CODES)
+
+    fills = [palette(code)[0] for code in COUNTRY_CODES]
+    edges = [palette(code)[1] if len(palette(code)) > 1 else "#FFFFFF" for code in COUNTRY_CODES]
 
     discrete_scale = []
     for idx, color in enumerate(fills):
         discrete_scale.append([idx / n, color])
         discrete_scale.append([(idx + 1) / n, color])
 
-    names = [COUNTRIES[c]["name_hi"] if is_hindi() else COUNTRIES[c]["name"] for c in codes]
-    cats = [COUNTRIES[c]["category_hi"] if is_hindi() else COUNTRIES[c]["category"] for c in codes]
-    periods = [COUNTRIES[c]["period_hi"] if is_hindi() else COUNTRIES[c]["period"] for c in codes]
-    themes = [COUNTRIES[c]["theme_hi"] if is_hindi() else COUNTRIES[c]["theme"] for c in codes]
+    names = [COUNTRIES[c]["name_hi"] if hindi else COUNTRIES[c]["name"] for c in COUNTRY_CODES]
+    cats = [COUNTRIES[c]["category_hi"] if hindi else COUNTRIES[c]["category"] for c in COUNTRY_CODES]
+    periods = [COUNTRIES[c]["period_hi"] if hindi else COUNTRIES[c]["period"] for c in COUNTRY_CODES]
+    themes = [COUNTRIES[c]["theme_hi"] if hindi else COUNTRIES[c]["theme"] for c in COUNTRY_CODES]
 
     fig = go.Figure()
 
     # Layer 1: Flag-colored country polygons
     fig.add_trace(
         go.Choropleth(
-            locations=codes,
+            locations=COUNTRY_CODES,
             z=[i + 0.5 for i in range(n)],
             zmin=0,
             zmax=n,
             text=names,
-            customdata=list(zip(codes, cats, periods, themes)),
+            customdata=list(zip(COUNTRY_CODES, cats, periods, themes)),
             colorscale=discrete_scale,
             showscale=False,
             marker=dict(
@@ -1837,15 +1888,15 @@ def build_flag_map() -> go.Figure:
     pin_codes = [c for c in SMALL_COUNTRY_PINS if c in COUNTRIES]
     pin_lats = [SMALL_COUNTRY_PINS[c][0] for c in pin_codes]
     pin_lons = [SMALL_COUNTRY_PINS[c][1] for c in pin_codes]
-    pin_names = [COUNTRIES[c]["name_hi"] if is_hindi() else COUNTRIES[c]["name"] for c in pin_codes]
+    pin_names = [COUNTRIES[c]["name_hi"] if hindi else COUNTRIES[c]["name"] for c in pin_codes]
     pin_colors = [palette(c)[0] for c in pin_codes]
     pin_borders = [palette(c)[1] if len(palette(c)) > 1 else "#FFFFFF" for c in pin_codes]
     pin_custom = [
         [
             c,
-            COUNTRIES[c]["category_hi"] if is_hindi() else COUNTRIES[c]["category"],
-            COUNTRIES[c]["period_hi"] if is_hindi() else COUNTRIES[c]["period"],
-            COUNTRIES[c]["theme_hi"] if is_hindi() else COUNTRIES[c]["theme"],
+            COUNTRIES[c]["category_hi"] if hindi else COUNTRIES[c]["category"],
+            COUNTRIES[c]["period_hi"] if hindi else COUNTRIES[c]["period"],
+            COUNTRIES[c]["theme_hi"] if hindi else COUNTRIES[c]["theme"],
         ]
         for c in pin_codes
     ]
@@ -1903,7 +1954,48 @@ def build_flag_map() -> go.Figure:
     return fig
 
 
-def show_top_language_bar():
+def extract_clicked_iso(map_event) -> str | None:
+    """Safely extract a valid ISO3 country code from Plotly selection events."""
+    if not map_event:
+        return None
+    try:
+        selection = getattr(map_event, "selection", None)
+        points = getattr(selection, "points", None) if selection else None
+        if not points:
+            return None
+        pt = points[0]
+        if not isinstance(pt, dict):
+            return None
+
+        # 1. Direct Choropleth location
+        loc = pt.get("location")
+        if isinstance(loc, str) and loc in COUNTRIES:
+            return loc
+
+        # 2. Customdata fallback (works for both Choropleth and Scattergeo pins)
+        cdata = pt.get("customdata")
+        if isinstance(cdata, (list, tuple)) and cdata and cdata[0] in COUNTRIES:
+            return cdata[0]
+
+        # 3. Point index fallback by curveNumber
+        curve = pt.get("curveNumber", 0)
+        idx = pt.get("pointIndex")
+        if isinstance(idx, int):
+            if curve == 0 and 0 <= idx < len(COUNTRY_CODES):
+                return COUNTRY_CODES[idx]
+            pin_codes = [c for c in SMALL_COUNTRY_PINS if c in COUNTRIES]
+            if curve == 1 and 0 <= idx < len(pin_codes):
+                return pin_codes[idx]
+    except Exception:
+        return None
+    return None
+
+
+# ============================================================
+# UI COMPONENTS
+# ============================================================
+
+def show_top_language_bar() -> None:
     col_hint, col_lang = st.columns([3.2, 1.1])
     with col_hint:
         hint_txt = t(
@@ -1919,12 +2011,12 @@ def show_top_language_bar():
             horizontal=True,
             label_visibility="collapsed",
             key="top_lang_switch",
-            on_change=cb_set_lang,
+            on_change=on_language_change,
             args=("top_lang_switch",),
         )
 
 
-def show_header_and_stats():
+def show_header_and_stats() -> None:
     st.markdown(
         f"""
         <div class="hero">
@@ -1959,7 +2051,7 @@ def show_header_and_stats():
             )
 
 
-def show_country_card(iso: str):
+def show_country_card(iso: str) -> None:
     data = COUNTRIES[iso]
     pal = palette(iso)
     c_name = data["name_hi"] if is_hindi() else data["name"]
@@ -1983,20 +2075,25 @@ def show_country_card(iso: str):
         t("Explore country →", "विस्तार से देखें →"),
         key=f"explore_{iso}",
         use_container_width=True,
-        on_click=cb_select_country,
+        on_click=select_country,
         args=(iso,),
     )
 
 
-def show_country_detail(iso: str):
+def show_country_detail(iso: str) -> None:
+    if iso not in COUNTRIES:
+        st.warning(t("Selected country could not be found. Returning to the world map.", "चयनित देश नहीं मिला। मानचित्र पर लौट रहे हैं।"))
+        reset_to_map()
+        st.rerun()
+        return
+
     data = COUNTRIES[iso]
     pal = palette(iso)
     acc = accent_color(pal)
 
-    codes = list(COUNTRIES.keys())
-    index = codes.index(iso)
-    previous_iso = codes[(index - 1) % len(codes)]
-    next_iso = codes[(index + 1) % len(codes)]
+    index = COUNTRY_CODES.index(iso)
+    previous_iso = COUNTRY_CODES[(index - 1) % len(COUNTRY_CODES)]
+    next_iso = COUNTRY_CODES[(index + 1) % len(COUNTRY_CODES)]
 
     nav_left, nav_mid, nav_right, nav_lang = st.columns([1.3, 1.1, 1.1, 1.1])
 
@@ -2005,7 +2102,7 @@ def show_country_detail(iso: str):
             t("← Back to world map", "← विश्व मानचित्र पर लौटें"),
             key=f"btn_back_{iso}",
             use_container_width=True,
-            on_click=cb_back_to_map,
+            on_click=reset_to_map,
         )
 
     with nav_mid:
@@ -2013,7 +2110,7 @@ def show_country_detail(iso: str):
             t("‹ Previous country", "‹ पिछला देश"),
             key=f"btn_prev_{iso}",
             use_container_width=True,
-            on_click=cb_select_country,
+            on_click=select_country,
             args=(previous_iso,),
         )
 
@@ -2022,7 +2119,7 @@ def show_country_detail(iso: str):
             t("Next country ›", "अगला देश ›"),
             key=f"btn_next_{iso}",
             use_container_width=True,
-            on_click=cb_select_country,
+            on_click=select_country,
             args=(next_iso,),
         )
 
@@ -2034,7 +2131,7 @@ def show_country_detail(iso: str):
             horizontal=True,
             label_visibility="collapsed",
             key=f"detail_lang_switch_{iso}",
-            on_change=cb_set_lang,
+            on_change=on_language_change,
             args=(f"detail_lang_switch_{iso}",),
         )
 
@@ -2050,7 +2147,7 @@ def show_country_detail(iso: str):
         <div class="detail-wrapper" style="--flag-v:{stripes(pal, '180deg')}; --flag-h:{stripes(pal)}; --accent:{acc};">
             <div class="detail-flag-bar"></div>
             <div class="detail-panel">
-                <div class="detail-meta">{data['flag']} {safe_text(c_cat)}</div>
+                <div class="detail-meta">{data['flag']} {safe_text(c_cat)} · ({index + 1}/{len(COUNTRY_CODES)})</div>
                 <div class="detail-title">{safe_text(c_name)}</div>
                 <div class="detail-flag-rule"></div>
                 <div class="detail-official">{safe_text(data['official'])} · {safe_text(c_per)}</div>
@@ -2130,32 +2227,50 @@ with st.sidebar:
         t("🌍  World Map", "🌍  विश्व मानचित्र"),
         key="sidebar_world_map_btn",
         use_container_width=True,
-        on_click=cb_back_to_map,
+        disabled=(st.session_state.selected_iso is None),
+        on_click=reset_to_map,
     )
 
     st.markdown("---")
     st.markdown(f"### {t('Explore by country', 'देश के अनुसार चुनें')}")
 
-    country_names = {
+    label_to_iso = {
         f"{v['flag']} {v['name_hi'] if is_hindi() else v['name']}": k
         for k, v in COUNTRIES.items()
     }
+    sorted_labels = sorted(label_to_iso.keys())
     placeholder_opt = t("Choose a country", "कोई देश चुनें")
-    selected_name = st.selectbox(
+    select_options = [placeholder_opt] + sorted_labels
+
+    # Keep sidebar selectbox synced with active selection
+    default_sb_idx = 0
+    active_sb_iso = st.session_state.sidebar_iso or st.session_state.selected_iso or ""
+    if active_sb_iso in COUNTRIES:
+        active_label = f"{COUNTRIES[active_sb_iso]['flag']} {COUNTRIES[active_sb_iso]['name_hi'] if is_hindi() else COUNTRIES[active_sb_iso]['name']}"
+        if active_label in select_options:
+            default_sb_idx = select_options.index(active_label)
+
+    chosen_sb_label = st.selectbox(
         "Select a country",
-        [placeholder_opt] + sorted(country_names.keys()),
+        select_options,
+        index=default_sb_idx,
         key="sidebar_country_select",
         label_visibility="collapsed",
+        on_change=on_sidebar_select_change,
+        args=(label_to_iso,),
     )
-    if selected_name != placeholder_opt:
-        chosen_iso = country_names[selected_name]
-        st.button(
-            t("Open country", "देश खोलें"),
-            key=f"sidebar_open_{chosen_iso}",
-            use_container_width=True,
-            on_click=cb_select_country,
-            args=(chosen_iso,),
-        )
+
+    target_iso = label_to_iso.get(chosen_sb_label, "")
+    already_open = bool(target_iso and target_iso == st.session_state.selected_iso)
+
+    st.button(
+        t("Already viewing", "वर्तमान में खुला है") if already_open else t("Open country", "देश खोलें"),
+        key="sidebar_open_country_btn",
+        use_container_width=True,
+        disabled=(not target_iso or already_open),
+        on_click=select_country,
+        args=(target_iso,),
+    )
 
 
 # ============================================================
@@ -2166,7 +2281,7 @@ if st.session_state.selected_iso is None:
     show_top_language_bar()
 
     map_event = st.plotly_chart(
-        build_flag_map(),
+        build_flag_map(st.session_state.language),
         use_container_width=True,
         theme=None,
         key=f"global_epic_map_{st.session_state.map_nonce}",
@@ -2179,19 +2294,11 @@ if st.session_state.selected_iso is None:
         },
     )
 
-    # Extract ISO code whether the user tapped a Choropleth country or a Scattergeo pin
-    try:
-        selected_points = map_event.selection.points
-        if selected_points:
-            pt = selected_points[0]
-            clicked_iso = pt.get("location")
-            if not clicked_iso and isinstance(pt.get("customdata"), list) and pt["customdata"]:
-                clicked_iso = pt["customdata"][0]
-            if clicked_iso in COUNTRIES:
-                st.session_state.selected_iso = clicked_iso
-                st.rerun()
-    except (AttributeError, TypeError, IndexError):
-        pass
+    clicked_iso = extract_clicked_iso(map_event)
+    if clicked_iso:
+        with st.spinner(t("Loading country record...", "देश का विवरण लोड हो रहा है...")):
+            select_country(clicked_iso)
+            st.rerun()
 
     show_header_and_stats()
 
@@ -2210,46 +2317,51 @@ if st.session_state.selected_iso is None:
         search_term = st.text_input(
             "Search countries",
             placeholder=t("Search country, Angkor, Wilkins, Wayang, Kurukshetra...", "खोजें: कंबोडिया, अंगकोर, विल्किन्स, वायंग, कुरुक्षेत्र..."),
-            key="dir_search_input",
+            key="dir_search",
             label_visibility="collapsed",
         )
 
     all_cat_label = t("All categories", "सभी श्रेणियाँ")
-    unique_cats = [all_cat_label] + sorted(
-        list(set(v["category_hi"] if is_hindi() else v["category"] for v in COUNTRIES.values()))
-    )
+    # Preserve deterministic category ordering across English & Hindi switches
+    base_categories = sorted(list(set(v["category"] for v in COUNTRIES.values())))
+    en_to_hi_cat = {v["category"]: v["category_hi"] for v in COUNTRIES.values()}
+    display_categories = [all_cat_label] + [
+        en_to_hi_cat[c] if is_hindi() else c for c in base_categories
+    ]
+
+    safe_cat_idx = st.session_state.dir_cat_idx
+    if safe_cat_idx < 0 or safe_cat_idx >= len(display_categories):
+        safe_cat_idx = 0
+        st.session_state.dir_cat_idx = 0
 
     with filter_col2:
-        selected_category = st.selectbox(
+        st.selectbox(
             "Filter by category",
-            unique_cats,
+            display_categories,
+            index=safe_cat_idx,
             key="dir_category_select",
             label_visibility="collapsed",
+            on_change=on_category_change,
+            args=(display_categories,),
         )
 
-    filtered = []
-    for iso, data in COUNTRIES.items():
-        cat_val = data["category_hi"] if is_hindi() else data["category"]
-        searchable = " ".join([
-            data["name"], data["name_hi"], data["official"],
-            data["category"], data["category_hi"],
-            data["theme"], data["theme_hi"],
-            data["en"], data["hi"],
-            " ".join(data["evidence"]),
-        ]).lower()
+    active_base_cat = None if safe_cat_idx == 0 else base_categories[safe_cat_idx - 1]
+    search_index = get_search_index()
+    query_str = search_term.strip().lower()
 
-        matches_search = not search_term.strip() or search_term.strip().lower() in searchable
-        matches_category = selected_category == all_cat_label or selected_category == cat_val
-
-        if matches_search and matches_category:
-            filtered.append(iso)
+    filtered = [
+        iso
+        for iso, data in COUNTRIES.items()
+        if (not query_str or query_str in search_index[iso])
+        and (active_base_cat is None or data["category"] == active_base_cat)
+    ]
 
     st.caption(
         t(f"Showing {len(filtered)} of {len(COUNTRIES)} countries", f"{len(COUNTRIES)} में से {len(filtered)} देश दिखाए जा रहे हैं")
     )
 
     if not filtered:
-        st.info(t("No countries match your search.", "आपकी खोज से कोई देश मेल नहीं खाता।"))
+        st.info(t("No countries match your search. Try clearing the search box or category filter.", "आपकी खोज से कोई देश मेल नहीं खाता। कृपया खोज शब्द या श्रेणी बदलें।"))
     else:
         for start in range(0, len(filtered), 3):
             row_codes = filtered[start:start + 3]

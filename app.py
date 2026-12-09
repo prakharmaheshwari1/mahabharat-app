@@ -1,1111 +1,1823 @@
-"""Gita & Mahabharata Across the Globe. Single file: run with `streamlit run app.py`."""
-import html as H
+
+"""
+GITA & MAHABHARATA ACROSS THE GLOBE
+A cultural exploration of the global influence of the Indian epics.
+
+Run:
+    streamlit run app.py
+
+Requirements:
+    pip install streamlit plotly pandas
+"""
+
+from __future__ import annotations
+
+import html
+from urllib.parse import quote_plus
+
+import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+
+# ============================================================
+# PAGE CONFIGURATION
+# ============================================================
 
 st.set_page_config(
     page_title="Gita & Mahabharata Across the Globe",
     page_icon="🕉️",
     layout="wide",
-    initial_sidebar_state="collapsed",
+    initial_sidebar_state="expanded",
 )
 
-# ------------------------------------------------------------------ dataset (33 Countries)
-COUNTRIES = {
-    "IND": {
-        "name": "Republic of India",
-        "short": "India",
-        "era": "Antiquity – Present",
-        "badge": "Origin & UNESCO Heritage",
-        "title_en": "Kurukshetra & UNESCO Bhagavadgita Manuscript Collection",
-        "summary_en": (
-            "The Bhagavad Gita—700 verses across 18 chapters within the Bhishma Parva of the Mahabharata—was spoken "
-            "by Lord Krishna to Arjuna on the battlefield of Kurukshetra (present-day Haryana), commemorated at Brahma Sarovar. "
-            "In April 2025, UNESCO inscribed the Manuscript Collection of the Bhagavadgita preserved at the Bhandarkar "
-            "Oriental Research Institute (BORI), Pune, into its Memory of the World International Register."
-        ),
-        "title_hi": "कुरुक्षेत्र एवं यूनेस्को भगवद्गीता पांडुलिपि संग्रह",
-        "summary_hi": (
-            "महाभारत के भीष्म पर्व में निहित 18 अध्यायों और 700 श्लोकों वाली श्रीमद्भगवद्गीता का उपदेश भगवान श्रीकृष्ण ने "
-            "हरियाणा के कुरुक्षेत्र में अर्जुन को दिया था। अप्रैल 2025 में यूनेस्को ने पुणे स्थित भंडारकर प्राच्य विद्या संशोधन "
-            "संस्थान (BORI) के भगवद्गीता पांडुलिपि संग्रह को मेमोरी ऑफ़ द वर्ल्ड रजिस्टर में सम्मिलित किया।"
-        ),
-        "highlights": [
-            "Brahma Sarovar, Kurukshetra: Sacred site of 'Dharmakshetre Kurukshetre'",
-            "BORI Pune: Inscribed in UNESCO Memory of the World Register (April 2025)"
-        ]
-    },
-    "KHM": {
-        "name": "Kingdom of Cambodia",
-        "short": "Cambodia",
-        "era": "7th – 12th Century CE",
-        "badge": "Temple Reliefs & Sanskrit Inscriptions",
-        "title_en": "Angkor Wat Kurukshetra Reliefs, Veal Kantel & Banteay Srei",
-        "summary_en": (
-            "Cambodia preserves some of Southeast Asia's earliest and grandest Mahabharata heritage. The 7th-century "
-            "Sanskrit Veal Kantel inscription (K. 359) records the donation of a complete Mahabharata manuscript for daily "
-            "recitation. At Banteay Srei (c. 967 CE), a sandstone pediment depicts Sunda and Upasunda battling over Tilottama, "
-            "while Angkor Wat's 12th-century west gallery features monumental bas-reliefs of the Battle of Kurukshetra."
-        ),
-        "title_hi": "अंगकोर वाट कुरुक्षेत्र शिल्प, वील कांटेल और बंतेय स्रेई",
-        "summary_hi": (
-            "7वीं शताब्दी के संस्कृत वील कांटेल अभिलेख में प्रतिदिन नियमित पाठ हेतु संपूर्ण महाभारत के दान का उल्लेख है। "
-            "बंतेय स्रेई मंदिर (लगभग 967 ईस्वी) में सुंद-उपसुंद की कथा तथा 12वीं शताब्दी के अंगकोर वाट की पश्चिमी दीवार पर "
-            "कुरुक्षेत्र युद्ध और भीष्म पितामह की भव्य नक्काशी उकेरी गई है।"
-        ),
-        "highlights": [
-            "Veal Kantel Inscription (7th c. CE): Earliest record of daily Mahabharata recitation",
-            "Angkor Wat (12th c. CE): Monumental Kurukshetra battle bas-reliefs",
-            "Banteay Srei (c. 967 CE): Sunda & Upasunda pediment (now at Musée Guimet, Paris)"
-        ]
-    },
-    "LAO": {
-        "name": "Lao People's Democratic Republic",
-        "short": "Laos",
-        "era": "5th – 6th Century CE",
-        "badge": "Sacred Geography",
-        "title_en": "The Devanika Stele: A New Kurukshetra Near Vat Phou",
-        "summary_en": (
-            "Discovered at Vat Luang Kau near Vat Phou in southern Laos, the 5th–6th century Sanskrit Devanika Stele "
-            "honors King Devanika for establishing a sacred pilgrimage site (tirtha) named Kurukshetra. The inscription "
-            "praises the king as equal to Yudhishthira in dharma and Dhananjaya (Arjuna) in battle, linking Lao sacred "
-            "geography directly to the Mahabharata."
-        ),
-        "title_hi": "देवानीका स्तंभलेख: लाओस में एक नया कुरुक्षेत्र",
-        "summary_hi": (
-            "दक्षिणी लाओस के वाट फू के पास मिले 5वीं-6वीं शताब्दी के संस्कृत देवानीका स्तंभलेख में राजा देवानीका द्वारा "
-            "'कुरुक्षेत्र' नामक पवित्र तीर्थ की स्थापना का वर्णन है। इसमें राजा की तुलना धर्म के लिए युधिष्ठिर और वीरता के लिए "
-            "धनंजय (अर्जुन) से की गई है।"
-        ),
-        "highlights": [
-            "Vat Luang Kau Stele: Consecration of a new Kurukshetra tirtha in Laos",
-            "Royal Ideals: King Devanika compared to Yudhishthira and Arjuna"
-        ]
-    },
-    "IDN": {
-        "name": "Republic of Indonesia",
-        "short": "Indonesia",
-        "era": "7th Century CE – Present",
-        "badge": "Living Heritage, Temples & Literature",
-        "title_en": "Wayang Kulit, Old Javanese Bhismaparwa & Arjuna Wijaya",
-        "summary_en": (
-            "Indonesia sustains a deep living Mahabharata tradition across Java and Bali. The Old Javanese Bhismaparwa "
-            "incorporates Bhagavad Gita passages on swadharma, while Kakawin Bharatayuddha palm-leaf (lontar) manuscripts, "
-            "Kamasan cloth paintings, Wayang Kulit shadow puppetry (UNESCO Intangible Heritage), Dieng Plateau temples, "
-            "and Jakarta's 1987 Arjuna Wijaya chariot monument keep the epic central to Indonesian culture."
-        ),
-        "title_hi": "वायंग कुलित, प्राचीन जावानी भीष्मपर्व और अर्जुन विजय स्मारक",
-        "summary_hi": (
-            "जावा और बाली में महाभारत की जीवंत परंपरा है। प्राचीन जावानी भीष्मपर्व में स्वधर्म पर आधारित गीता के अंश मिलते हैं। "
-            "भारतयुद्ध ताड़पत्र पांडुलिपियाँ, यूनेस्को विरासत वायंग कुलित कठपुतली कला, डिएंग मंदिर समूह और जकार्ता का "
-            "अर्जुन विजय रथ स्मारक इसके प्रमुख प्रमाण हैं।"
-        ),
-        "highlights": [
-            "Old Javanese Bhismaparwa: Embeds Krishna–Arjuna Gita dialogue on swadharma",
-            "Wayang Kulit & Wayang Beber: UNESCO-recognized storytelling traditions",
-            "Dieng Temples (7th–8th c.) & Arjuna Wijaya Monument, Jakarta (1987)"
-        ]
-    },
-    "NPL": {
-        "name": "Federal Democratic Republic of Nepal",
-        "short": "Nepal",
-        "era": "1637 CE – 18th Century",
-        "badge": "Temple Friezes & Sanskrit Commentaries",
-        "title_en": "Krishna Mandir Frieze (Patan) & Bhaktapur Gita Tika",
-        "summary_en": (
-            "Built in 1637 by King Siddhinarasimh Malla at Patan Durbar Square, Krishna Mandir features an upper-level "
-            "carved stone frieze depicting episodes of the Mahabharata. In Bhaktapur, an 18th-century (Nepal Samvat 904) "
-            "168-folio Devanagari manuscript preserves Sridhara Swami's Sanskrit commentary (Bhagvat Gita Tika)."
-        ),
-        "title_hi": "कृष्ण मंदिर (पाटन) की नक्काशी और भक्तपुर भगवद्गीता टीका",
-        "summary_hi": (
-            "1637 में राजा सिद्धिनरसिंह मल्ल द्वारा निर्मित पाटन दरबार स्क्वायर के कृष्ण मंदिर की ऊपरी मंज़िल पर महाभारत की "
-            "कथाएँ पत्थरों पर उकेरी गई हैं। भक्तपुर की 18वीं शताब्दी की देवनागरी पांडुलिपि में श्रीधर स्वामी की संस्कृत गीता टीका सुरक्षित है।"
-        ),
-        "highlights": [
-            "Krishna Mandir, Patan (1637): Sequential stone narrative panels of the Mahabharata",
-            "Bhaktapur Manuscript (NS 904): 168-page Devanagari commentary attributed to Sridhara Swami"
-        ]
-    },
-    "MYS": {
-        "name": "Malaysia",
-        "short": "Malaysia",
-        "era": "Traditional – Present",
-        "badge": "Shadow Puppet Theatre",
-        "title_en": "Pendawa Lima & Kelantan Wayang Kulit Tradition",
-        "summary_en": (
-            "In Malaysian traditional shadow theatre (Wayang Kulit Kelantan), Mahabharata episodes are performed as the "
-            "Pendawa Lima (Five Pandavas) cycle. Master puppet-maker Tok Awang Lah crafted intricate hide-and-bamboo "
-            "figures of Arjuna in Tumpat, Kelantan (preserved in the British Museum)."
-        ),
-        "title_hi": "पेंडावा लीमा और मलेशियाई छाया-कठपुतली परंपरा",
-        "summary_hi": (
-            "मलेशिया के पारंपरिक छाया-कठपुतली नाटकों में महाभारत की कथाएँ 'पेंडावा लीमा' (पाँच पांडव) के रूप में मंचित होती हैं। "
-            "केलंतान के प्रसिद्ध कलाकार टोक अवांग लाह द्वारा निर्मित अर्जुन की पारंपरिक कठपुतली इसका प्रमुख उदाहरण है।"
-        ),
-        "highlights": [
-            "Pendawa Lima Repertoire: Five Pandavas stories in Malay shadow theatre",
-            "Tok Awang Lah's Arjuna Puppet (1950s–60s): Crafted in Tumpat, Kelantan"
-        ]
-    },
-    "FRA": {
-        "name": "French Republic",
-        "short": "France",
-        "era": "1985",
-        "badge": "Landmark World Theatre",
-        "title_en": "Peter Brook & Jean-Claude Carrière's The Mahabharata",
-        "summary_en": (
-            "On 7 July 1985 at the 39th Festival d'Avignon (Carrière de Boulbon), director Peter Brook and writer "
-            "Jean-Claude Carrière premiered a landmark nine-hour theatrical adaptation of the Mahabharata in three parts—"
-            "The Dice Game, Exile in the Forest, and The War—featuring Mallika Sarabhai as Draupadi."
-        ),
-        "title_hi": "पीटर ब्रुक और जाँ-क्लोद कैरियर का ऐतिहासिक महाभारत नाटक",
-        "summary_hi": (
-            "7 जुलाई 1985 को एविग्नॉन महोत्सव में निर्देशक पीटर ब्रुक और लेखक जाँ-क्लोद कैरियर ने तीन भागों (द्यूत क्रीड़ा, "
-            "वनवास और युद्ध) में महाभारत का विश्वप्रसिद्ध मंचन किया, जिसमें मल्लिका साराभाई ने द्रौपदी की भूमिका निभाई।"
-        ),
-        "highlights": [
-            "Festival d'Avignon (1985): Staged in an open quarry at Carrière de Boulbon",
-            "International Cast: Mallika Sarabhai, Vittorio Mezzogiorno, Maurice Bénichou"
-        ]
-    },
-    "GBR": {
-        "name": "United Kingdom",
-        "short": "United Kingdom",
-        "era": "1785 – Present",
-        "badge": "First English Gita & Royal Archives",
-        "title_en": "Charles Wilkins' 1785 English Gita, Razmnama & Bodleian MSS",
-        "summary_en": (
-            "In 1785, C. Nourse in London published Charles Wilkins' 'The Bhagvat-Geeta, or Dialogues of Kreeshna and Arjoon'—"
-            "the first direct Sanskrit-to-English translation, featuring a preface by Warren Hastings. UK institutions also "
-            "preserve Mughal Razmnama miniatures, the illustrated Sharada-script MS. Chandra Shum Shere g.26 (Bodleian "
-            "Library, Oxford), and the Raffles Old Javanese Bharatayuddha manuscript (Royal Asiatic Society)."
-        ),
-        "title_hi": "चार्ल्स विल्किन्स का पहला अंग्रेज़ी अनुवाद (1785) एवं ऑक्सफोर्ड पांडुलिपियाँ",
-        "summary_hi": (
-            "1785 में लंदन में चार्ल्स विल्किन्स ने संस्कृत से अंग्रेज़ी में भगवद्गीता का पहला अनुवाद प्रकाशित किया। ब्रिटेन में "
-            "मुगलकालीन रज़्मनामा चित्र, ऑक्सफोर्ड की सचित्र शारदा पांडुलिपि और रॉयल एशियाटिक सोसाइटी की जावानी भारतयुद्ध पांडुलिपि भी सुरक्षित हैं।"
-        ),
-        "highlights": [
-            "Charles Wilkins (London, 1785): First Sanskrit-to-English translation of the Gita",
-            "Bodleian Library, Oxford: Illustrated Sharada Gita manuscript (MS. Chandra Shum Shere g.26)",
-            "Royal Asiatic Society & British Museum: Raffles Bharatayuddha & Mughal Razmnama folios"
-        ]
-    },
-    "NLD": {
-        "name": "Kingdom of the Netherlands",
-        "short": "Netherlands",
-        "era": "19th Century – Present",
-        "badge": "Museum Heritage",
-        "title_en": "Mask of Princess Sikandi at the Rijksmuseum, Amsterdam",
-        "summary_en": (
-            "The Rijksmuseum in Amsterdam preserves a 19th-century painted wooden Javanese theatre mask representing "
-            "Princess Sikandi (Shikhandi), celebrated in Javanese Mahabharata adaptations as a heroic warrior and wife of Arjuna."
-        ),
-        "title_hi": "रिज्क्सम्यूज़ियम, एम्स्टर्डम में राजकुमारी शिखंडी का जावानी मुखौटा",
-        "summary_hi": (
-            "एम्स्टर्डम के रिज्क्सम्यूज़ियम में 19वीं शताब्दी का जावानी लकड़ी का रंगीन मुखौटा सुरक्षित है, जो जावानी महाभारत "
-            "परंपरा की प्रमुख पात्र राजकुमारी शिखंडी को दर्शाता है।"
-        ),
-        "highlights": [
-            "Rijksmuseum, Amsterdam (AK-RAK-2006-2): 19th-century Javanese wooden performance mask"
-        ]
-    },
-    "DEU": {
-        "name": "Federal Republic of Germany",
-        "short": "Germany",
-        "era": "1823 – 1846",
-        "badge": "European Sanskrit Scholarship",
-        "title_en": "Schlegel's Sanskrit–Latin Gita (1823) & Spitzer Manuscript",
-        "summary_en": (
-            "In 1823 in Bonn, German Indologist August Wilhelm von Schlegel published 'Bhagavad-Gita: id est Thespesion Melos', "
-            "pairing Devanagari Sanskrit text with a Latin translation (revised by Christian Lassen in 1846). German "
-            "collections also house the fragmentary 2nd–3rd century CE Spitzer Manuscript (SHT 810), containing one of the "
-            "earliest known parvan lists of the Mahabharata."
-        ),
-        "title_hi": "श्लेगल का संस्कृत-लैटिन गीता संस्करण (1823) और स्पिट्ज़र पांडुलिपि",
-        "summary_hi": (
-            "1823 में जर्मन विद्वान ऑगस्ट विल्हेल्म फॉन श्लेगल ने बॉन से देवनागरी संस्कृत पाठ और लैटिन अनुवाद सहित भगवद्गीता "
-            "प्रकाशित की। जर्मन संग्रह में तीसरी शताब्दी की स्पिट्ज़र पांडुलिपि भी है, जिसमें महाभारत के पर्वों की प्राचीन सूची मिलती है।"
-        ),
-        "highlights": [
-            "Bonn Edition (1823): First critical Devanagari Sanskrit & Latin Gita by A.W. von Schlegel",
-            "Spitzer Manuscript (SHT 810): Early Central Asian palm-leaf witness listing Mahabharata parvans"
-        ]
-    },
-    "USA": {
-        "name": "United States of America",
-        "short": "United States",
-        "era": "1893 – Present",
-        "badge": "Global Philosophy & Museum Collections",
-        "title_en": "Swami Vivekananda (Chicago, 1893) & Museum Collections",
-        "summary_en": (
-            "On 11 September 1893, Swami Vivekananda invoked the Bhagavad Gita's message of universal acceptance at the "
-            "World's Parliament of Religions in Chicago. Major US museums—including the Metropolitan Museum of Art (New York), "
-            "Middlebury College Museum, and the Asian Art Museum (San Francisco)—preserve Mughal Razmnama folios, Kashmiri "
-            "Vishvarupa manuscripts, and Balinese Kamasan battle cloths."
-        ),
-        "title_hi": "स्वामी विवेकानंद (शिकागो, 1893) एवं अमेरिकी संग्रहालय धरोहर",
-        "summary_hi": (
-            "11 सितंबर 1893 को शिकागो धर्म संसद में स्वामी विवेकानंद ने भगवद्गीता के सार्वभौमिक संदेश को विश्व के समक्ष रखा। "
-            "न्यूयॉर्क के मेट्रोपॉलिटन म्यूज़ियम और मिडिलबरी कॉलेज में रज़्मनामा लघुचित्र और विश्वरूप पांडुलिपियाँ सुरक्षित हैं।"
-        ),
-        "highlights": [
-            "Chicago, 1893: Swami Vivekananda quotes the Bhagavad Gita at the Parliament of Religions",
-            "Met Museum & Middlebury College: Razmnama paintings, Balinese Bhima carving & Vishvarupa folio"
-        ]
-    },
-    "CAN": {
-        "name": "Canada",
-        "short": "Canada",
-        "era": "c. 1960",
-        "badge": "Archival Preservation",
-        "title_en": "Angkor Wat Kurukshetra Relief Rubbing at Royal Ontario Museum",
-        "summary_en": (
-            "The Royal Ontario Museum in Toronto houses a historic c. 1960 paper rubbing (object #961.114.6) documenting "
-            "the 12th-century Battle of Kurukshetra relief from Angkor Wat's south-west gallery, preserving fine sculptural "
-            "details before surface rubbings were discontinued to protect the stone."
-        ),
-        "title_hi": "रॉयल ओंटारियो म्यूज़ियम, टोरंटो में अंगकोर वाट कुरुक्षेत्र शिल्प की छाप",
-        "summary_hi": (
-            "टोरंटो के रॉयल ओंटारियो म्यूज़ियम में लगभग 1960 की एक ऐतिहासिक कागज़ी छाप सुरक्षित है, जो अंगकोर वाट की दीवार "
-            "पर उकेरे गए 12वीं शताब्दी के कुरुक्षेत्र युद्ध दृश्य को दर्ज करती है।"
-        ),
-        "highlights": [
-            "Royal Ontario Museum, Toronto (#961.114.6): Archival paper rubbing of Angkor Wat's Kurukshetra relief"
-        ]
-    },
-    "AUS": {
-        "name": "Commonwealth of Australia",
-        "short": "Australia",
-        "era": "1930s – Present",
-        "badge": "Balinese & Javanese Collections",
-        "title_en": "Death of Abhimanyu (Sydney) & Arjuna Wayang Puppet (Melbourne)",
-        "summary_en": (
-            "The Australian Museum in Sydney holds Pan Seken's 1930s Balinese temple painting 'The Death of Abhimanyu' "
-            "in the Chakravyuha (E74174), while the National Gallery of Victoria in Melbourne houses an intricately painted "
-            "Javanese Arjuna Wayang Kulit shadow puppet."
-        ),
-        "title_hi": "सिडनी में अभिमन्यु वध चित्र और मेलबर्न में अर्जुन वायंग कठपुतली",
-        "summary_hi": (
-            "सिडनी के ऑस्ट्रेलियन म्यूज़ियम में 1930 के दशक का बालिनी मंदिर चित्र 'अभिमन्यु की मृत्यु' (चक्रव्यूह प्रसंग) तथा "
-            "मेलबर्न की नेशनल गैलरी ऑफ़ विक्टोरिया में जावा की पारंपरिक अर्जुन कठपुतली सुरक्षित है।"
-        ),
-        "highlights": [
-            "Australian Museum, Sydney (E74174): Pan Seken's 1930s Balinese painting of Abhimanyu",
-            "National Gallery of Victoria, Melbourne: Javanese Wayang Kulit Arjuna figure"
-        ]
-    },
-    "ITA": {
-        "name": "Italian Republic",
-        "short": "Italy",
-        "era": "1980s – Present",
-        "badge": "Sacred Oil Paintings",
-        "title_en": "Giampaolo Tomassetti's Mahabharata Canvases near Florence",
-        "summary_en": (
-            "At the Museum of Sacred Art (MOSA) at Villa Vrindavana in the hills near Florence, Italian artist Giampaolo "
-            "Tomassetti (Jnananjana Dasa) created over twenty monumental oil paintings depicting the Mahabharata and Gita, "
-            "including Krishna and Arjuna on the golden chariot and the cosmic Vishvarupa."
-        ),
-        "title_hi": "फ़्लोरेंस के पास जियाम्पाओलो तोमासेती की महाभारत तैलचित्र श्रृंखला",
-        "summary_hi": (
-            "फ़्लोरेंस के निकट विला वृंदावन के म्यूज़ियम ऑफ़ सैक्रेड आर्ट में इतालवी चित्रकार जियाम्पाओलो तोमासेती द्वारा निर्मित "
-            "बीस से अधिक विशाल तैलचित्र (स्वर्ण रथ पर कृष्ण-अर्जुन एवं विश्वरूप दर्शन) स्थायी रूप से प्रदर्शित हैं।"
-        ),
-        "highlights": [
-            "Villa Vrindavana, Florence: Permanent gallery of 20+ large-scale Mahabharata oil paintings"
-        ]
-    },
-    "THA": {
-        "name": "Kingdom of Thailand",
-        "short": "Thailand",
-        "era": "19th – 20th Century",
-        "badge": "Royal Thai Literature",
-        "title_en": "King Vajiravudh (Rama VI) & Thai Mahabharata Adaptations",
-        "summary_en": (
-            "King Vajiravudh (Rama VI, r. 1910–1925) adapted major Mahabharata episodes into Thai classical verse and drama, "
-            "including 'Phra Nala Khamluang' (Nala and Damayanti, 1915–16) and the play 'Savitri'. Later scholar Karuna "
-            "Kusalasaya produced a Thai retelling of the Mahabharata and a Thai translation of the Bhagavad Gita."
-        ),
-        "title_hi": "राजा वजिरावुध (राम षष्ठ) और थाई साहित्य में महाभारत",
-        "summary_hi": (
-            "थाईलैंड के राजा वजिरावुध (1910–1925) ने महाभारत के नल-दमयंती प्रसंग ('फ्र नल ख़मलुआंग') और 'सावित्री' नाटक को "
-            "थाई साहित्य में रूपांतरित किया। बाद में करुणा कुसलासय ने संपूर्ण महाभारत और भगवद्गीता का थाई अनुवाद किया।"
-        ),
-        "highlights": [
-            "King Rama VI (1915–16): Composed 'Phra Nala Khamluang' and 'Savitri' in Thai",
-            "Karuna Kusalasaya: Condensed Thai Mahabharata and Bhagavad Gita rendering"
-        ]
-    },
-    "RUS": {
-        "name": "Russian Federation",
-        "short": "Russia",
-        "era": "1788 – 2017",
-        "badge": "Complete 18-Parva Academic Translation",
-        "title_en": "Novikov's 1788 Moscow Gita & Complete Soviet/Russian Mahabharata",
-        "summary_en": (
-            "In 1788, N. Novikov's Moscow University Press published the first Russian Bhagavad Gita ('Bagvat-Geta'), "
-            "translated by A.A. Petrov. Between 1950 and 2017, the Russian Academy of Sciences (initiated under V.I. Kalyanov) "
-            "completed a monumental scholarly Russian translation of all 18 parvas directly from Sanskrit, alongside B.L. "
-            "Smirnov's philosophical Gita translation."
-        ),
-        "title_hi": "नोविकोव का 1788 मॉस्को गीता संस्करण एवं संपूर्ण 18-पर्व रूसी महाभारत",
-        "summary_hi": (
-            "1788 में मॉस्को विश्वविद्यालय प्रेस से ए.ए. पेत्रोव द्वारा अनूदित पहली रूसी भगवद्गीता प्रकाशित हुई। 1950 से 2017 के बीच "
-            "रूसी विज्ञान अकादमी ने मूल संस्कृत से महाभारत के सभी 18 पर्वों का संपूर्ण विद्वत्तापूर्ण अनुवाद पूरा किया।"
-        ),
-        "highlights": [
-            "Moscow, 1788: First Russian Gita printed by N. Novikov's press",
-            "Academy of Sciences (1950–2017): Complete 18-book Sanskrit-to-Russian Mahabharata"
-        ]
-    },
-    "JPN": {
-        "name": "Japan",
-        "short": "Japan",
-        "era": "1950 – Present",
-        "badge": "Kabuki Theatre & Translations",
-        "title_en": "Mahabharata Senki at Kabukiza Theatre & Japanese Gita Editions",
-        "summary_en": (
-            "In October 2017, Tokyo's historic Kabukiza Theatre staged 'Gokuzuke Indo-den: Mahabharata Senki', directed by "
-            "Satoshi Miyagi with Onoe Kikunosuke, celebrating 60 years of the Japan–India cultural agreement. Scholarly "
-            "Japanese translations of the Bhagavad Gita were published by Naoshiro Tsuji (1950) and Katsuhiko Uemura (1992)."
-        ),
-        "title_hi": "काबुकीज़ा थिएटर में 'महाभारत सेंकी' और जापानी गीता अनुवाद",
-        "summary_hi": (
-            "अक्टूबर 2017 में टोक्यो के काबुकीज़ा थिएटर में भारत-जापान सांस्कृतिक समझौते की 60वीं वर्षगाँठ पर सातोशी मियागी के "
-            "निर्देशन में काबुकी नाटक 'महाभारत सेंकी' का मंचन हुआ। नाओशिरो त्सुजी (1950) और कात्सुहिको उएमुरा (1992) ने गीता के जापानी अनुवाद किए।"
-        ),
-        "highlights": [
-            "Kabukiza Theatre, Tokyo (2017): Full Kabuki production 'Mahabharata Senki'",
-            "Japanese Translations: Naoshiro Tsuji (1950) & Katsuhiko Uemura (1992)"
-        ]
-    },
-    "CHN": {
-        "name": "People's Republic of China",
-        "short": "China",
-        "era": "1941 – 2006",
-        "badge": "Complete 6-Volume Chinese & Tibetan Editions",
-        "title_en": "Complete Chinese Mahabharata (CASS, 2005) & Gedun Chophel's Tibetan Gita",
-        "summary_en": (
-            "Following a 17-year translation project initiated by Jin Kemu and completed by Huang Baosheng, Zhao Guohua, "
-            "and Xi Bizhuang at the Chinese Academy of Social Sciences, the first complete six-volume Chinese Mahabharata "
-            "was published in December 2005. Earlier, in 1941, Tibetan scholar Gedun Chophel published a Tibetan translation "
-            "of Bhagavad Gita Chapter XII."
-        ),
-        "title_hi": "संपूर्ण छह-खंडीय चीनी महाभारत (2005) और तिब्बती गीता अनुवाद",
-        "summary_hi": (
-            "जिन केमू और हुआंग बाओशेंग के नेतृत्व में 17 वर्षों के श्रम के बाद दिसंबर 2005 में चीनी सामाजिक विज्ञान अकादमी ने "
-            "छह खंडों में संपूर्ण चीनी महाभारत प्रकाशित किया। इससे पूर्व 1941 में तिब्बती विद्वान गेदुन छोफेल ने गीता के 12वें अध्याय का तिब्बती अनुवाद किया था।"
-        ),
-        "highlights": [
-            "Chinese Academy of Social Sciences (2005): Complete 6-volume translation from Sanskrit",
-            "Gedun Chophel (1941): Pioneering Tibetan translation of Gita Chapter XII"
-        ]
-    },
-    "SGP": {
-        "name": "Republic of Singapore",
-        "short": "Singapore",
-        "era": "1840 – Present",
-        "badge": "Intangible Cultural Heritage",
-        "title_en": "Theemithi: Living Mahabharata Fire-Walking Festival",
-        "summary_en": (
-            "Celebrated annually since 1840 at Singapore's oldest Hindu temple, Sri Mariamman Temple on South Bridge Road, "
-            "Theemithi honors Draupadi from the Mahabharata. Listed on Singapore's Intangible Cultural Heritage register, "
-            "it spans two and a half months of Mahabharata ritual re-enactments culminating in the sacred fire-walk."
-        ),
-        "title_hi": "थीमिति: सिंगापुर का जीवंत महाभारत अग्नि-प्रवेश उत्सव",
-        "summary_hi": (
-            "1840 से सिंगापुर के सबसे प्राचीन श्री मारियम्मन मंदिर में प्रतिवर्ष द्रौपदी के सम्मान में थीमिति उत्सव मनाया जाता है। "
-            "सिंगापुर की अमूर्त सांस्कृतिक विरासत में दर्ज इस ढाई महीने के अनुष्ठान में महाभारत के प्रसंगों का मंचन होता है।"
-        ),
-        "highlights": [
-            "Sri Mariamman Temple (Since 1840): 180+ years of continuous Draupadi & Mahabharata rituals"
-        ]
-    },
-    "POL": {
-        "name": "Republic of Poland",
-        "short": "Poland",
-        "era": "1902 – Present",
-        "badge": "Literary Translations",
-        "title_en": "Polish Translations from Julian Święcicki to Wanda Dynowska",
-        "summary_en": (
-            "Polish editions of the Bhagavad Gita began in 1902 with Julian Święcicki and Stanisław Michalski-Wieński (1910). "
-            "Wanda Dynowska's widely read translation 'Bhagawad Gita: Pieśń Pana' (1947) was followed by direct Sanskrit-to-Polish "
-            "translations by Joanna Sachse (1988), Marta Kudelska (1995), and Anna Rucińska (2002)."
-        ),
-        "title_hi": "पोलिश भाषा में भगवद्गीता के अनुवाद (1902 से अब तक)",
-        "summary_hi": (
-            "पोलैंड में 1902 से गीता के अनुवाद प्रकाशित हो रहे हैं। वांदा दिनोव्स्का के प्रसिद्ध अनुवाद 'पिएश्न पाना' (1947) के बाद "
-            "योआना साक्से (1988) और मार्ता कुदेल्स्का (1995) ने सीधे संस्कृत से पोलिश अनुवाद किए।"
-        ),
-        "highlights": [
-            "Wanda Dynowska (1947): Landmark Polish edition 'Bhagawad Gita: Pieśń Pana'",
-            "Sanskrit Indology: Direct translations by Joanna Sachse (1988) & Marta Kudelska (1995)"
-        ]
-    },
-    "CZE": {
-        "name": "Czech Republic",
-        "short": "Czech Republic",
-        "era": "1976",
-        "badge": "Direct Sanskrit Translation",
-        "title_en": "Filipský & Vacek's Direct Sanskrit Czech Bhagavadgita (1976)",
-        "summary_en": (
-            "In 1976, Prague publisher Odeon released a 206-page Czech translation of the Bhagavadgita translated directly "
-            "from Sanskrit by Czech Indologists Jan Filipský and Jaroslav Vacek."
-        ),
-        "title_hi": "फ़िलिप्स्की और वात्सेक द्वारा संस्कृत से सीधा चेक गीता अनुवाद (1976)",
-        "summary_hi": (
-            "1976 में प्राग के प्रकाशक ओदेओन ने चेक इंडोलॉजिस्ट यान फ़िलिप्स्की और यारोस्लाव वात्सेक द्वारा मूल संस्कृत से अनूदित "
-            "भगवद्गीता का प्रकाशन किया।"
-        ),
-        "highlights": [
-            "Odeon, Prague (1976): Direct Sanskrit-to-Czech translation by Jan Filipský & Jaroslav Vacek"
-        ]
-    },
-    "FIN": {
-        "name": "Republic of Finland",
-        "short": "Finland",
-        "era": "1910",
-        "badge": "Nordic Literary Heritage",
-        "title_en": "Nino Runeberg's 'Bhagavad-Gita: Herrens Sång' (Helsinki, 1910)",
-        "summary_en": (
-            "In 1910, Helsinki publisher G.W. Edlund released 'Bhagavad-Gita: Herrens Sång' (The Song of the Lord), translated "
-            "into Swedish (one of Finland's two national languages) by Nino Runeberg—now digitized via Project Runeberg."
-        ),
-        "title_hi": "हेलसिंकी से प्रकाशित नीनो रूनेबर्ग की 'हेरेन्स सांग' (1910)",
-        "summary_hi": (
-            "1910 में हेलसिंकी के प्रकाशक जी.डब्ल्यू. एडलुंड ने नीनो रूनेबर्ग द्वारा स्वीडिश भाषा में अनूदित 'भगवद्गीता: हेरेन्स सांग' "
-            "प्रकाशित की।"
-        ),
-        "highlights": [
-            "Helsingfors / Helsinki (1910): Early Nordic edition translated by Nino Runeberg"
-        ]
-    },
-    "LKA": {
-        "name": "Democratic Socialist Republic of Sri Lanka",
-        "short": "Sri Lanka",
-        "era": "17th Century – Present",
-        "badge": "Sinhala Literature, Tamil Gita & Temple Worship",
-        "title_en": "Maha Padarang Jataka, Ramanathan's Tamil Gita & Udappu Festival",
-        "summary_en": (
-            "In 17th-century Sri Lanka, a Buddhist monk from Kobbekaduwa composed the 1,514-stanza Sinhala 'Maha Padarang "
-            "Jataka', retelling the Mahabharata as a Jataka tale. In 1914, Sir Ponnambalam Ramanathan published an influential "
-            "Tamil Gita translation and commentary, while annual Draupadi fire-walking festivals thrive at Udappu."
-        ),
-        "title_hi": "महा पदरंग जातक, सर रामनाथन की तमिल गीता और उदप्पु उत्सव",
-        "summary_hi": (
-            "17वीं शताब्दी में कैंडी के एक बौद्ध भिक्षु ने महाभारत को सिंहली 'महा पदरंग जातक' के रूप में रचा। 1914 में सर पोन्नम्बलम "
-            "रामनाथन ने तमिल गीता टीका प्रकाशित की, और उदप्पु में प्रतिवर्ष द्रौपदी उत्सव मनाया जाता है।"
-        ),
-        "highlights": [
-            "Maha Padarang Jataka (17th c.): 1,514-stanza Sinhala Buddhist retelling of the Mahabharata",
-            "Sir P. Ramanathan (1914): Classic Tamil Bhagavad Gita translation & commentary"
-        ]
-    },
-    "BRA": {
-        "name": "Federative Republic of Brazil",
-        "short": "Brazil",
-        "era": "1924 – 1976",
-        "badge": "Portuguese Editions",
-        "title_en": "Huberto Rohden's 'A Sublime Canção' & Brazilian Gita Editions",
-        "summary_en": (
-            "Portuguese editions of the Bhagavad Gita in Brazil span esoteric, philosophical, and devotional traditions—from "
-            "the first 1924 translation to Brazilian philosopher Huberto Rohden's 'Bhagavad Gita: A Sublime Canção' (1963) "
-            "and the 1976 Portuguese 'Bhagavad-gita As It Is'."
-        ),
-        "title_hi": "ब्राज़ील में पुर्तगाली भगवद्गीता संस्करण (1924–1976)",
-        "summary_hi": (
-            "ब्राज़ील में 1924 के पहले अनुवाद के बाद दार्शनिक उबेर्तो रोदेन द्वारा अनूदित 'अ सब्लाइम कान्साओ' (1963) और 1976 के "
-            "पुर्तगाली संस्करणों ने गीता दर्शन को प्रसारित किया।"
-        ),
-        "highlights": [
-            "Huberto Rohden (1963): Acclaimed Brazilian philosophical Portuguese translation"
-        ]
-    },
-    "MUS": {
-        "name": "Republic of Mauritius",
-        "short": "Mauritius",
-        "era": "1898 – 2024",
-        "badge": "Gita Mahotsav & Kreol Morisien Edition",
-        "title_en": "International Gita Mahotsav & 'Bhagavad Gita Kouma Li Ete' (2024)",
-        "summary_en": (
-            "Mauritius hosted the International Gita Jayanti Mahotsav in February 2019 alongside a Gita Rath Yatra and "
-            "established a dedicated Bhagavad Gita Centre at Vacoas (2015). On 19 April 2024, Rama Coceal launched "
-            "'Bhagavad Gita Kouma Li Ete', the first translation in Kreol Morisien (Mauritian Creole)."
-        ),
-        "title_hi": "अंतर्राष्ट्रीय गीता महोत्सव और मॉरीशस क्रियोल अनुवाद (2024)",
-        "summary_hi": (
-            "फ़रवरी 2019 में मॉरीशस ने अंतर्राष्ट्रीय गीता जयंती महोत्सव की मेज़बानी की, और 19 अप्रैल 2024 को रामा कोसील द्वारा "
-            "मॉरीशस क्रियोल भाषा में अनूदित 'भगवद्गीता कौमा ली एते' का विमोचन हुआ।"
-        ),
-        "highlights": [
-            "Kreol Morisien Edition (2024): First Mauritian Creole Gita translated by Rama Coceal",
-            "International Gita Mahotsav (2019) & Vacoas Gita Centre (2015)"
-        ]
-    },
-    "MNG": {
-        "name": "Mongolia",
-        "short": "Mongolia",
-        "era": "20th – 21st Century",
-        "badge": "Mongolian Epic Translation",
-        "title_en": "Professor J. Gendendaram's Mongolian Mahabharata",
-        "summary_en": (
-            "Renowned Mongolian Indologist Professor J. Gendendaram translated the Mahabharata, Ramayana, and ~40 classical "
-            "Indian texts into Mongolian over four decades (honored by the Prime Minister of India in December 2021), "
-            "complemented by Mongolian-dubbed broadcasts of the Mahabharata."
-        ),
-        "title_hi": "प्रोफ़ेसर जे. गेंदेन्दराम द्वारा मंगोलियाई भाषा में महाभारत अनुवाद",
-        "summary_hi": (
-            "मंगोलिया के वरिष्ठ विद्वान प्रोफ़ेसर गेंदेन्दराम ने चार दशकों में महाभारत, रामायण और लगभग 40 प्राचीन भारतीय ग्रंथों का "
-            "मंगोलियाई भाषा में अनुवाद किया।"
-        ),
-        "highlights": [
-            "Prof. J. Gendendaram: Translated the Mahabharata and 40+ Sanskrit classics into Mongolian"
-        ]
-    },
-    "KOR": {
-        "name": "Republic of Korea",
-        "short": "South Korea",
-        "era": "Late 20th Century – Present",
-        "badge": "Philosophical Commentary",
-        "title_en": "Ham Seok-heon's Korean Bhagavad Gita & Commentary",
-        "summary_en": (
-            "Korean philosopher and thinker Ham Seok-heon produced a landmark 528-page Korean translation and commentary "
-            "of the Bhagavad Gita (published in the Hangil Great Books series), inspiring ongoing South Korean scholarship "
-            "in Indian philosophy."
-        ),
-        "title_hi": "हाम सोक-हॉन की कोरियाई भगवद्गीता एवं टीका",
-        "summary_hi": (
-            "कोरियाई विचारक हाम सोक-हॉन ने अपनी विस्तृत टीका सहित 528 पृष्ठों की कोरियाई भगवद्गीता प्रकाशित की, जिस पर दक्षिण "
-            "कोरिया में आज भी दार्शनिक शोध हो रहे हैं।"
-        ),
-        "highlights": [
-            "Ham Seok-heon (Hangil Great Books): 528-page Korean translation with philosophical commentary"
-        ]
-    },
-    "ISR": {
-        "name": "State of Israel",
-        "short": "Israel",
-        "era": "2002",
-        "badge": "Hebrew Classical Translation",
-        "title_en": "Itamar Theodor's Hebrew Bhagavad Gita (Jerusalem, 2002)",
-        "summary_en": (
-            "Supported by a national fund for world classics, Carmel Publishers in Jerusalem published Itamar Theodor's "
-            "direct Sanskrit-to-Hebrew translation of the Bhagavad Gita in 2002, featuring an 800-year-old South Indian "
-            "bronze Krishna from the Wilfrid Israel Museum on its cover."
-        ),
-        "title_hi": "यरुशलम से प्रकाशित हिब्रू भगवद्गीता (2002)",
-        "summary_hi": (
-            "2002 में यरुशलम के कार्मेल प्रकाशन ने इतामार थियोडोर द्वारा मूल संस्कृत से हिब्रू में अनूदित भगवद्गीता प्रकाशित की, "
-            "जिसके आवरण पर विल्फ़्रिड इज़राइल संग्रहालय की प्राचीन कांस्य कृष्ण प्रतिमा अंकित है।"
-        ),
-        "highlights": [
-            "Carmel Publishers, Jerusalem (2002): Direct Sanskrit-to-Hebrew edition by Itamar Theodor"
-        ]
-    },
-    "ZAF": {
-        "name": "Republic of South Africa",
-        "short": "South Africa",
-        "era": "Early 20th Century",
-        "badge": "Mahatma Gandhi & Tolstoy Farm",
-        "title_en": "Mahatma Gandhi's Daily Gita Readings at Tolstoy Farm",
-        "summary_en": (
-            "During his years in Johannesburg and at Tolstoy Farm, Mahatma Gandhi made the Bhagavad Gita central to daily "
-            "communal prayers alongside the Bible and Quran, laying the spiritual foundation for his later Gujarati "
-            "rendering 'Anasaktiyoga' (1930)."
-        ),
-        "title_hi": "दक्षिण अफ़्रीका के टॉल्स्टॉय फ़ार्म में महात्मा गांधी का गीता पाठ",
-        "summary_hi": (
-            "जोहान्सबर्ग और टॉल्स्टॉय फ़ार्म में प्रवास के दौरान महात्मा गांधी प्रतिदिन सामूहिक प्रार्थना में भगवद्गीता का पाठ करते थे, "
-            "जिसने बाद में उनके गुजराती अनुवाद 'अनासक्तियोग' (1930) की आधारशिला रखी।"
-        ),
-        "highlights": [
-            "Tolstoy Farm, Johannesburg: Daily interfaith Gita readings led by Mahatma Gandhi"
-        ]
-    },
-    "TTO": {
-        "name": "Republic of Trinidad and Tobago",
-        "short": "Trinidad & Tobago",
-        "era": "1845 – Present",
-        "badge": "Caribbean Diaspora & Local Edition",
-        "title_en": "Indentured Heritage, Gita Mahotsav & 'A Manual for Life' (2022)",
-        "summary_en": (
-            "Carried to Trinidad by Indian indentured labourers between 1845 and 1917, the Bhagavad Gita remains vital "
-            "through annual Gita Mahotsav celebrations and Sandra Maharajh-Shah's 2022 local illustrated edition "
-            "'A Manual for Life: The New Millennium Bhagavad Gita'."
-        ),
-        "title_hi": "त्रिनिदाद और टोबैगो में प्रवासी भारतीय परंपरा एवं स्थानीय गीता प्रकाशन",
-        "summary_hi": (
-            "1845 से 1917 के बीच भारतीय प्रवासियों के साथ त्रिनिदाद पहुँची भगवद्गीता आज भी गीता महोत्सवों और 2022 में संद्रा "
-            "महाराज-शाह द्वारा प्रकाशित सचित्र संस्करण के माध्यम से जीवंत है।"
-        ),
-        "highlights": [
-            "Diaspora Heritage (1845–1917): Preserved by 147,592 Indian indentured immigrants",
-            "A Manual for Life (2022): Locally illustrated Trinidadian Bhagavad Gita edition"
-        ]
-    },
-    "IRN": {
-        "name": "Islamic Republic of Iran",
-        "short": "Iran & Persian World",
-        "era": "1582 – 18th Century",
-        "badge": "Persian Razmnama Tradition",
-        "title_en": "The Persian Razmnama ('Book of Wars') & Persian Gita MSS",
-        "summary_en": (
-            "The Mahabharata and Bhagavad Gita entered the Persian literary world through Emperor Akbar's 1582–1586 "
-            "translation bureau, producing the Razmnama ('Book of Wars') and 18th-century Persian Bhagavad Gita manuscripts "
-            "(such as British Library RSPA 76, attributed to Abu al-Fazl)."
-        ),
-        "title_hi": "फ़ारसी 'रज़्मनामा' (युद्ध की पुस्तक) और फ़ारसी गीता पांडुलिपियाँ",
-        "summary_hi": (
-            "1582–1586 के बीच बादशाह अकबर के अनुवाद विभाग में महाभारत का फ़ारसी अनुवाद 'रज़्मनामा' और अबुल फ़ज़ल द्वारा "
-            "अनूदित फ़ारसी भगवद्गीता पांडुलिपियाँ तैयार हुईं, जिन्होंने फ़ारसी साहित्य जगत में इस महाकाव्य को पहुँचाया।"
-        ),
-        "highlights": [
-            "Razmnama (1582–1586): Complete Persian abridgement of all 18 Mahabharata parvas",
-            "British Library RSPA 76: 18th-century Persian translation of the Bhagavad Gita"
-        ]
-    },
-    "VNM": {
-        "name": "Socialist Republic of Vietnam",
-        "short": "Vietnam",
-        "era": "4th – 15th Century CE",
-        "badge": "Kingdom of Champa Inscriptions",
-        "title_en": "Mỹ Sơn Steles & Mahabharata Scholarship in Champa",
-        "summary_en": (
-            "In central Vietnam, the ancient Hindu kingdom of Champa left Sanskrit and Old Cham stone inscriptions at "
-            "Mỹ Sơn (such as the 731 CE stele) documenting that Champa kings were deeply versed in the Vedas, Ramayana, "
-            "and Mahabharata."
-        ),
-        "title_hi": "चंपा राज्य के शिलालेख और वियतनाम में महाभारत परंपरा",
-        "summary_hi": (
-            "मध्य वियतनाम के प्राचीन हिंदू राज्य चंपा में चौथी से 15वीं शताब्दी के संस्कृत और चाम शिलालेख (मृ सोन स्तंभलेख) "
-            "प्रमाणित करते हैं कि चंपा के शासक वेदों और महाभारत के गहन ज्ञाता थे।"
-        ),
-        "highlights": [
-            "Mỹ Sơn Temple Complex: Sanskrit & Old Cham steles reflecting epic royal culture"
-        ]
-    },
-    "PAK": {
-        "name": "Islamic Republic of Pakistan",
-        "short": "Pakistan",
-        "era": "6th – 10th Century CE / Epic Tradition",
-        "badge": "Sacred Epic Geography",
-        "title_en": "Katas Raj Temples & the Yaksha Prashna Tradition",
-        "summary_en": (
-            "Located in Punjab's Salt Range (Chakwal district), the Katas Raj temple complex (6th–10th centuries) surrounds "
-            "a sacred pond where epic tradition holds the Pandavas spent part of their exile and Yudhishthira answered "
-            "the Yaksha Prashna of the Mahabharata."
-        ),
-        "title_hi": "कटासराज मंदिर समूह और पांडवों के यक्ष प्रश्न की परंपरा",
-        "summary_hi": (
-            "पंजाब की साल्ट रेंज में स्थित छठी से दसवीं शताब्दी का कटासराज मंदिर समूह उस पवित्र सरोवर के चारों ओर बना है, "
-            "जहाँ परंपरा के अनुसार वनवास के दौरान युधिष्ठिर ने यक्ष के प्रश्नों के उत्तर दिए थे।"
-        ),
-        "highlights": [
-            "Katas Raj, Chakwal: 6th–10th century temples tied to the Pandavas' exile & Yaksha Prashna"
-        ]
-    }
+
+# ============================================================
+# DESIGN SYSTEM
+# ============================================================
+
+COLORS = {
+    "background": "#090E20",
+    "surface": "#111A32",
+    "surface_2": "#172340",
+    "gold": "#D9B56D",
+    "gold_light": "#F1D9A5",
+    "text": "#F4F0E6",
+    "muted": "#A5AEC2",
+    "border": "rgba(217,181,109,0.20)",
+    "map_land": "#192440",
+    "map_ocean": "#090E20",
 }
-
-# ------------------------------------------------------------------ flag palettes
-FLAGS = {
-    "IND": ["#FF9933", "#FFFFFF", "#138808"],
-    "KHM": ["#E00025", "#FFFFFF", "#032EA1"],
-    "LAO": ["#CE1126", "#FFFFFF", "#002868"],
-    "IDN": ["#E70011", "#FFFFFF"],
-    "NPL": ["#DC143C", "#FFFFFF", "#003893"],
-    "MYS": ["#CC0001", "#FFFFFF", "#010066", "#FFCC00"],
-    "FRA": ["#0055A4", "#FFFFFF", "#EF4135"],
-    "GBR": ["#C8102E", "#FFFFFF", "#012169"],
-    "NLD": ["#AE1C28", "#FFFFFF", "#21468B"],
-    "DEU": ["#DD0000", "#FFCE00", "#000000"],
-    "USA": ["#B22234", "#FFFFFF", "#3C3B6E"],
-    "CAN": ["#D80621", "#FFFFFF"],
-    "AUS": ["#1F3FA8", "#FFFFFF", "#E4002B"],
-    "ITA": ["#009246", "#FFFFFF", "#CE2B37"],
-    "THA": ["#A51931", "#F4F5F8", "#2D2A4A"],
-    "RUS": ["#D52B1E", "#FFFFFF", "#0039A6"],
-    "JPN": ["#BC002D", "#FFFFFF"],
-    "CHN": ["#DE2910", "#FFDE00"],
-    "SGP": ["#EF3340", "#FFFFFF"],
-    "POL": ["#DC143C", "#FFFFFF"],
-    "CZE": ["#D7141A", "#FFFFFF", "#11457E"],
-    "FIN": ["#1C4FA8", "#FFFFFF"],
-    "LKA": ["#8D153A", "#FFBE29", "#EB7400", "#00534E"],
-    "BRA": ["#009C3B", "#FFDF00", "#002776"],
-    "MUS": ["#EA2839", "#FFD500", "#00A551", "#1A206D"],
-    "MNG": ["#C4272F", "#F9CF02", "#015197"],
-    "KOR": ["#CD2E3A", "#FFFFFF", "#0047A0"],
-    "ISR": ["#0038B8", "#FFFFFF"],
-    "ZAF": ["#007749", "#FFB612", "#DE3831", "#001489", "#FFFFFF"],
-    "TTO": ["#CE1126", "#FFFFFF", "#000000"],
-    "IRN": ["#239F40", "#FFFFFF", "#DA0000"],
-    "VNM": ["#DA251D", "#FFCD00"],
-    "PAK": ["#1B8A4B", "#FFFFFF"],
-}
-ISO2 = {
-    "IND": "IN", "KHM": "KH", "LAO": "LA", "IDN": "ID", "NPL": "NP", "MYS": "MY", "FRA": "FR",
-    "GBR": "GB", "NLD": "NL", "DEU": "DE", "USA": "US", "CAN": "CA", "AUS": "AU", "ITA": "IT",
-    "THA": "TH", "RUS": "RU", "JPN": "JP", "CHN": "CN", "SGP": "SG", "POL": "PL", "CZE": "CZ",
-    "FIN": "FI", "LKA": "LK", "BRA": "BR", "MUS": "MU", "MNG": "MN", "KOR": "KR", "ISR": "IL",
-    "ZAF": "ZA", "TTO": "TT", "IRN": "IR", "VNM": "VN", "PAK": "PK",
-}
-FALLBACK = ["#E0A526", "#FFFFFF"]
-
-
-def palette(iso):
-    return FLAGS.get(iso, FALLBACK)
-
-
-def emoji_flag(iso):
-    c = ISO2.get(iso)
-    return "".join(chr(0x1F1E6 + ord(ch) - 65) for ch in c) if c else "🕉️"
-
-
-def stripes(colors, direction="90deg"):
-    k = len(colors)
-    parts = [f"{c} {i * 100 / k:.2f}% {(i + 1) * 100 / k:.2f}%" for i, c in enumerate(colors)]
-    return f"linear-gradient({direction},{','.join(parts)})"
-
-
-def luminance(hex_):
-    h = hex_.lstrip("#")
-    r, g, b = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
-    f = lambda v: v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
-    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
-
-
-def accent(colors):
-    """Pick the highest-contrast flag color against the dark indigo plate (#101840)."""
-    bg_lum = luminance("#101840")
-    candidates = [c for c in colors if luminance(c) < 0.90] or colors
-    best = max(candidates, key=lambda c: (luminance(c) + 0.05) / (bg_lum + 0.05))
-    return best if (luminance(best) + 0.05) / (bg_lum + 0.05) >= 3.2 else "#F6D365"
-
-
-def compact(s):
-    return "".join(line.strip() for line in s.splitlines())
-
-
-# ------------------------------------------------------------------ state
-ss = st.session_state
-ss.setdefault("selected_iso", None)
-ss.setdefault("map_nonce", 0)
-ISOS = list(COUNTRIES)
-
-# ------------------------------------------------------------------ styling
-per_country_css = "".join(
-    f".st-key-go_{iso} button{{background:{stripes(palette(iso), '180deg')} left center/6px 100% no-repeat,"
-    f"rgba(255,255,255,.045) !important;padding-left:1.1rem !important;}}"
-    for iso in ISOS
-)
 
 st.markdown(
     """
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=Figtree:wght@400;500;600&family=Noto+Serif+Devanagari:wght@400;600&display=swap');
+    <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700;800&family=Noto+Serif+Devanagari:wght@400;500;600&display=swap');
 
-:root{
-  --ink:#0A1030; --ink-2:#111A42; --land:#1A2552; --paper:#F3EEE2; --muted:#A8B0D0;
-  --line:rgba(243,238,226,.14);
-}
-.stApp{
-  background:
-    radial-gradient(1100px 520px at 12% -8%, rgba(70,90,200,.28), transparent 60%),
-    radial-gradient(900px 480px at 100% 0%, rgba(214,120,60,.14), transparent 60%),
-    var(--ink);
-  color:var(--paper);
-  font-family:'Figtree',sans-serif;
-}
-#MainMenu, footer, header{visibility:hidden;}
-.block-container{max-width:1360px;padding-top:1.5rem !important;padding-bottom:2.5rem !important;}
+    :root {
+        --bg: #090E20;
+        --surface: #111A32;
+        --surface2: #172340;
+        --gold: #D9B56D;
+        --gold-light: #F1D9A5;
+        --text: #F4F0E6;
+        --muted: #A5AEC2;
+        --border: rgba(217,181,109,.20);
+    }
 
-/* ---------- masthead ---------- */
-.mast{
-  display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1rem;margin-bottom:.9rem;
-  animation:mapEntrance .7s cubic-bezier(.16,1,.3,1) both;
-}
-.mast h1{
-  font-family:'Fraunces',serif;font-weight:800;font-size:clamp(2rem,4.4vw,3.5rem);
-  line-height:1.04;margin:0;letter-spacing:-.01em;color:var(--paper);
-}
-.mast p{margin:.55rem 0 0;color:var(--muted);font-size:1.05rem;max-width:50ch;}
-.mast .count{
-  font-family:'Fraunces',serif;font-size:clamp(2.5rem,5.5vw,4.3rem);font-weight:800;line-height:.9;
-  color:var(--paper);text-align:right;
-}
-.mast .count small{display:block;font-family:'Figtree',sans-serif;font-weight:500;font-size:.95rem;color:var(--muted);margin-top:.3rem;}
+    .stApp {
+        background:
+            radial-gradient(ellipse at 15% 0%, rgba(66,83,145,.20), transparent 42%),
+            radial-gradient(ellipse at 95% 10%, rgba(168,112,45,.10), transparent 35%),
+            var(--bg);
+        color: var(--text);
+        font-family: 'DM Sans', sans-serif;
+    }
 
-/* ---------- map frame & entrance ---------- */
-@keyframes mapEntrance{
-  0%{opacity:0;transform:perspective(1200px) translateZ(-140px) scale(.94);filter:blur(6px);}
-  100%{opacity:1;transform:perspective(1200px) translateZ(0) scale(1);filter:blur(0);}
-}
-div[data-testid="stPlotlyChart"]{
-  border:1px solid var(--line);border-radius:18px;overflow:hidden;
-  background:linear-gradient(180deg,#0E1740,#0A1030);
-  box-shadow:0 30px 70px rgba(2,4,20,.55);
-  animation:mapEntrance .75s cubic-bezier(.16,1,.3,1) both;
-}
-.browse-title{font-family:'Fraunces',serif;font-size:1.35rem;font-weight:700;margin:1.7rem 0 .2rem;}
-.browse-sub{color:var(--muted);margin:0 0 .9rem;font-size:.95rem;}
+    [data-testid="stHeader"] {
+        background: transparent;
+    }
 
-/* ---------- buttons ---------- */
-div.stButton > button{
-  width:100%;color:var(--paper);font-family:'Figtree',sans-serif;font-weight:600;font-size:.92rem;
-  border:1px solid var(--line);border-radius:10px;padding:.65rem .8rem;text-align:left;
-  background:rgba(255,255,255,.045);transition:border-color .18s,background-color .18s,transform .15s;
-}
-div.stButton > button:hover{border-color:rgba(243,238,226,.55);color:#fff;transform:translateY(-1px);}
-div.stButton > button:focus-visible{outline:2px solid #fff;outline-offset:2px;}
-div[class*="st-key-nav_"] button{
-  text-align:center;border-radius:999px;font-size:1rem;padding:.7rem 1.3rem;
-}
+    [data-testid="stSidebar"] {
+        background: #0D152A;
+        border-right: 1px solid var(--border);
+    }
 
-/* ---------- 3D anamorphic detail plate ---------- */
-@keyframes unfurl{
-  from{transform:scaleY(0);}
-  to{transform:scaleY(1);}
-}
-@keyframes anamorphicPlate{
-  0%{
-    opacity:0;
-    transform:perspective(1200px) rotateX(22deg) rotateY(-8deg) translateZ(-220px) scale(.82);
-    filter:blur(10px);
-  }
-  60%{
-    opacity:1;
-    transform:perspective(1200px) rotateX(-2deg) rotateY(1deg) translateZ(16px) scale(1.01);
-    filter:blur(0);
-  }
-  100%{
-    opacity:1;
-    transform:perspective(1200px) rotateX(0deg) rotateY(0deg) translateZ(0) scale(1);
-    filter:blur(0);
-  }
-}
-@keyframes anamorphicRise{
-  0%{
-    opacity:0;
-    transform:perspective(900px) translateY(28px) rotateX(14deg);
-  }
-  100%{
-    opacity:1;
-    transform:perspective(900px) translateY(0) rotateX(0deg);
-  }
-}
+    [data-testid="stSidebar"] * {
+        color: var(--text);
+    }
 
-.plate{
-  position:relative;display:grid;grid-template-columns:18px 1fr;margin-top:.9rem;
-  border:1px solid var(--line);border-radius:18px;overflow:hidden;
-  background:linear-gradient(160deg,#141E4C 0%,#0C1236 100%);
-  box-shadow:0 34px 80px rgba(2,4,20,.65);
-  animation:anamorphicPlate .9s cubic-bezier(.16,1,.3,1) both;
-}
-.plate-flag{
-  background:var(--stripe-v);transform-origin:top;
-  animation:unfurl .85s cubic-bezier(.2,.8,.2,1) .1s both;
-  box-shadow:inset -1px 0 0 rgba(255,255,255,.18);
-}
-.plate-main{padding:2.2rem clamp(1.2rem,3.4vw,3rem) 2.4rem;}
+    .block-container {
+        max-width: 1450px;
+        padding-top: 2rem;
+        padding-bottom: 4rem;
+    }
 
-.tags{
-  display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;margin-bottom:1rem;
-  animation:anamorphicRise .75s ease-out .15s both;
-}
-.tag{border:1.5px solid var(--accent);color:var(--accent);padding:.28rem .85rem;border-radius:999px;font-weight:600;font-size:.9rem;}
-.era{color:var(--muted);font-size:.98rem;}
+    h1, h2, h3 {
+        font-family: 'Playfair Display', serif !important;
+        color: var(--text) !important;
+    }
 
-.name{
-  font-family:'Fraunces',serif;font-weight:800;line-height:1.05;margin:0 0 .5rem;
-  font-size:clamp(2.1rem,4.8vw,4rem);letter-spacing:-.015em;color:var(--paper);
-  display:flex;align-items:center;gap:.9rem;flex-wrap:wrap;
-  animation:anamorphicRise .8s cubic-bezier(.16,1,.3,1) .22s both;
-}
-.name .fe{font-size:.82em;line-height:1;}
-.rule{
-  height:6px;width:min(240px,50%);border-radius:3px;background:var(--stripe-h);margin:.2rem 0 1.1rem;
-  box-shadow:0 0 0 1px rgba(255,255,255,.16);
-  animation:anamorphicRise .8s ease-out .28s both;
-}
-.work{
-  font-family:'Fraunces',serif;font-weight:500;font-size:clamp(1.15rem,2vw,1.5rem);
-  color:#E6E0D2;margin:0 0 1.6rem;max-width:64ch;line-height:1.35;
-  animation:anamorphicRise .8s ease-out .34s both;
-}
+    p, li, label {
+        color: var(--text);
+    }
 
-.texts{
-  display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;
-  animation:anamorphicRise .85s ease-out .42s both;
-}
-@media (max-width:860px){.texts{grid-template-columns:1fr;}}
-.col{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:14px;padding:1.25rem 1.4rem;}
-.col h3{margin:0 0 .6rem;font-size:.95rem;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.06em;}
-.col h4{margin:0 0 .6rem;font-family:'Noto Serif Devanagari',serif;font-size:1.08rem;font-weight:600;color:var(--paper);}
-.col p{margin:0;font-size:1.04rem;line-height:1.72;color:#ECE6D8;max-width:68ch;}
-.col.hi{background:rgba(255,255,255,.065);}
-.col.hi p{font-family:'Noto Serif Devanagari',serif;line-height:1.95;font-size:1.03rem;}
+    .hero {
+        padding: 2.8rem 2.5rem;
+        border: 1px solid var(--border);
+        border-radius: 22px;
+        background:
+            linear-gradient(120deg, rgba(25,38,70,.96), rgba(12,20,41,.96));
+        margin-bottom: 1.5rem;
+        position: relative;
+        overflow: hidden;
+    }
 
-.evidence{
-  margin-top:1.5rem;padding-top:1.2rem;border-top:1px solid var(--line);
-  animation:anamorphicRise .85s ease-out .52s both;
-}
-.evidence h3{margin:0 0 .75rem;font-family:'Fraunces',serif;font-size:1.25rem;font-weight:700;}
-.evidence ul{list-style:none;margin:0;padding:0;display:grid;gap:.55rem;}
-.evidence li{position:relative;padding-left:1.4rem;color:#E4DECF;line-height:1.55;font-size:1rem;}
-.evidence li::before{
-  content:"";position:absolute;left:0;top:.55em;width:.62rem;height:.62rem;border-radius:50%;
-  background:var(--accent);box-shadow:0 0 0 3px rgba(255,255,255,.08);
-}
+    .hero:after {
+        content: "ॐ";
+        position: absolute;
+        right: 5%;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 11rem;
+        color: rgba(217,181,109,.07);
+        font-family: serif;
+        pointer-events: none;
+    }
 
-@media (prefers-reduced-motion:reduce){
-  .plate,.plate-flag,.tags,.name,.rule,.work,.texts,.evidence,.mast,div[data-testid="stPlotlyChart"]{animation:none !important;}
-}
-</style>
-""",
+    .eyebrow {
+        color: var(--gold);
+        letter-spacing: .22em;
+        text-transform: uppercase;
+        font-size: .75rem;
+        font-weight: 700;
+        margin-bottom: .8rem;
+    }
+
+    .hero-title {
+        font-family: 'Playfair Display', serif;
+        font-size: clamp(2.2rem, 5vw, 4rem);
+        line-height: 1.12;
+        font-weight: 700;
+        color: var(--text);
+        max-width: 850px;
+        margin: 0;
+    }
+
+    .hero-subtitle {
+        color: var(--muted);
+        font-size: 1.05rem;
+        line-height: 1.8;
+        max-width: 700px;
+        margin-top: 1rem;
+    }
+
+    .stat-card {
+        background: linear-gradient(145deg, #172340, #10192F);
+        border: 1px solid var(--border);
+        border-radius: 15px;
+        padding: 1.25rem;
+        min-height: 110px;
+    }
+
+    .stat-number {
+        color: var(--gold-light);
+        font-family: 'Playfair Display', serif;
+        font-size: 2rem;
+        font-weight: 700;
+    }
+
+    .stat-label {
+        color: var(--muted);
+        font-size: .85rem;
+        margin-top: .2rem;
+    }
+
+    .section-label {
+        color: var(--gold);
+        text-transform: uppercase;
+        font-size: .75rem;
+        font-weight: 700;
+        letter-spacing: .18em;
+        margin-bottom: .35rem;
+    }
+
+    .section-heading {
+        font-family: 'Playfair Display', serif;
+        font-size: 1.8rem;
+        color: var(--text);
+        margin-bottom: .3rem;
+    }
+
+    .section-description {
+        color: var(--muted);
+        margin-bottom: 1rem;
+    }
+
+    .country-card {
+        background: linear-gradient(145deg, #172340, #10192F);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 1.2rem;
+        min-height: 160px;
+        margin-bottom: .7rem;
+    }
+
+    .country-card-title {
+        color: var(--gold-light);
+        font-family: 'Playfair Display', serif;
+        font-size: 1.15rem;
+        font-weight: 700;
+    }
+
+    .country-card-meta {
+        color: var(--muted);
+        font-size: .8rem;
+        margin-top: .35rem;
+    }
+
+    .country-card-description {
+        color: #D9DFEA;
+        font-size: .9rem;
+        line-height: 1.55;
+        margin-top: .7rem;
+    }
+
+    .detail-panel {
+        background: linear-gradient(145deg, #172340, #10192F);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 2rem;
+        margin-top: 1rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .detail-title {
+        font-family: 'Playfair Display', serif;
+        font-size: clamp(2rem, 4vw, 3.2rem);
+        line-height: 1.15;
+        color: var(--gold-light);
+        margin: .4rem 0 1rem;
+    }
+
+    .detail-meta {
+        color: var(--gold);
+        font-size: .85rem;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+    }
+
+    .detail-body {
+        color: #E3E7EF;
+        font-size: 1.02rem;
+        line-height: 1.85;
+    }
+
+    .evidence-item {
+        border-left: 3px solid var(--gold);
+        background: rgba(255,255,255,.035);
+        padding: .8rem 1rem;
+        margin: .65rem 0;
+        border-radius: 0 10px 10px 0;
+        color: #E3E7EF;
+        line-height: 1.65;
+    }
+
+    .notice {
+        background: rgba(217,181,109,.08);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 1rem 1.2rem;
+        color: #E8D9B9;
+        line-height: 1.65;
+        margin: 1rem 0;
+    }
+
+    .footer {
+        text-align: center;
+        padding: 2rem 1rem;
+        color: var(--muted);
+        border-top: 1px solid var(--border);
+        margin-top: 3rem;
+        font-size: .85rem;
+    }
+
+    div.stButton > button {
+        background: #172340;
+        color: #F4F0E6;
+        border: 1px solid rgba(217,181,109,.28);
+        border-radius: 10px;
+        min-height: 42px;
+        font-weight: 600;
+        transition: all .2s ease;
+    }
+
+    div.stButton > button:hover {
+        border-color: #D9B56D;
+        color: #F1D9A5;
+        background: #202E4D;
+    }
+
+    div[data-testid="stPlotlyChart"] {
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        overflow: hidden;
+        background: #0B1226;
+    }
+
+    input, textarea, [data-baseweb="select"] {
+        border-radius: 9px !important;
+    }
+
+    @media(max-width: 768px) {
+        .hero {
+            padding: 1.7rem 1.3rem;
+        }
+        .hero:after {
+            font-size: 6rem;
+            right: 2%;
+        }
+        .detail-panel {
+            padding: 1.2rem;
+        }
+    }
+
+    @media(prefers-reduced-motion: reduce) {
+        * {
+            animation: none !important;
+            transition: none !important;
+        }
+    }
+    </style>
+    """,
     unsafe_allow_html=True,
 )
-st.markdown(f"<style>{per_country_css}</style>", unsafe_allow_html=True)
 
 
-def go_to(iso):
-    ss.selected_iso = iso
-    st.rerun()
+# ============================================================
+# COUNTRY DATABASE
+# ============================================================
 
+# These descriptions are intentionally concise.
+# Historical details should be expanded only when supported
+# by a reliable publication, catalogue, inscription or archive.
 
-# ------------------------------------------------------------------ VIEW 1: the map
-if ss.selected_iso is None:
-    st.markdown(
-        compact(
-            f"""
-        <div class="mast">
-          <div>
-            <h1>The Gita &amp; Mahabharata, around the world</h1>
-            <p>Every coloured country wears its own national flag palette. Tap any highlighted region—or pick a country below—to reveal its story.</p>
-          </div>
-          <div class="count">{len(COUNTRIES)}<small>countries documented</small></div>
-        </div>
-        """
+COUNTRIES = {
+    "IND": {
+        "name": "India",
+        "official": "Republic of India",
+        "flag": "🇮🇳",
+        "period": "Ancient tradition – Present",
+        "category": "Epic origins",
+        "theme": "Kurukshetra and the Bhagavad Gita",
+        "en": (
+            "India is the setting of the Mahabharata and the traditional "
+            "homeland of the Bhagavad Gita. The Gita forms part of the "
+            "Bhishma Parva and presents the dialogue between Krishna and "
+            "Arjuna before the great battle. Kurukshetra in Haryana is "
+            "traditionally associated with this episode. The text has "
+            "continued to shape Indian philosophical, devotional and "
+            "literary traditions."
         ),
-        unsafe_allow_html=True,
-    )
+        "hi": (
+            "भारत महाभारत की कथा-भूमि और भगवद्गीता की परंपरागत जन्मभूमि है। "
+            "गीता महाभारत के भीष्म पर्व का हिस्सा है, जिसमें युद्ध से पहले "
+            "श्रीकृष्ण और अर्जुन के बीच संवाद प्रस्तुत किया गया है। हरियाणा "
+            "का कुरुक्षेत्र इस प्रसंग से परंपरागत रूप से जुड़ा हुआ है। "
+            "गीता ने भारतीय दर्शन, भक्ति और साहित्य को गहराई से प्रभावित किया है।"
+        ),
+        "evidence": [
+            "The Bhagavad Gita is traditionally presented as 18 chapters within the Mahabharata.",
+            "Kurukshetra is the traditional setting of the Krishna–Arjuna dialogue.",
+            "The Bhandarkar Oriental Research Institute in Pune is an important centre for Mahabharata manuscript scholarship.",
+        ],
+        "search": "Bhagavad Gita Mahabharata Kurukshetra manuscript collections India",
+    },
 
-    fills = [palette(i)[0] for i in ISOS]
-    edges = [palette(i)[1] if len(palette(i)) > 1 else palette(i)[0] for i in ISOS]
-    n = len(ISOS)
-    scale = []
-    for k, c in enumerate(fills):
-        scale += [[k / n, c], [(k + 1) / n, c]]
+    "KHM": {
+        "name": "Cambodia",
+        "official": "Kingdom of Cambodia",
+        "flag": "🇰🇭",
+        "period": "Ancient – Medieval",
+        "category": "Temple heritage",
+        "theme": "Mahabharata in Khmer temple art",
+        "en": (
+            "The Mahabharata became part of the wider Sanskritic cultural "
+            "world of ancient Cambodia. Khmer temple art and inscriptions "
+            "reflect the adoption and reinterpretation of Indian epic "
+            "themes. Angkor-period monuments provide an important setting "
+            "for studying how stories from the Indian epics travelled and "
+            "were adapted in Southeast Asia."
+        ),
+        "hi": (
+            "प्राचीन कंबोडिया में महाभारत व्यापक संस्कृत सांस्कृतिक परंपरा "
+            "का हिस्सा बना। खमेर मंदिरों की कला और अभिलेख भारतीय महाकाव्य "
+            "कथाओं के स्थानीय रूपांतरण को समझने में महत्वपूर्ण हैं। "
+            "अंगकोर काल के स्मारक दक्षिण-पूर्व एशिया में इन कथाओं के प्रसार "
+            "का अध्ययन करने का अवसर देते हैं।"
+        ),
+        "evidence": [
+            "Khmer temple art reflects the adaptation of Indian religious and epic traditions.",
+            "Angkor-period monuments are important sources for studying cultural exchange.",
+            "Specific relief identifications should be checked against archaeological catalogues.",
+        ],
+        "search": "Cambodia Mahabharata Khmer inscriptions Angkor temple art",
+    },
+
+    "LAO": {
+        "name": "Laos",
+        "official": "Lao People's Democratic Republic",
+        "flag": "🇱🇦",
+        "period": "Ancient – Medieval",
+        "category": "Sanskrit heritage",
+        "theme": "Sanskritic cultural influence",
+        "en": (
+            "Laos was connected to the wider cultural networks of ancient "
+            "mainland Southeast Asia. Sanskrit inscriptions and Hindu "
+            "religious influences form part of this history. Claims linking "
+            "specific Lao sites directly to Mahabharata locations require "
+            "careful examination of the original inscriptions and scholarly "
+            "translations."
+        ),
+        "hi": (
+            "लाओस प्राचीन दक्षिण-पूर्व एशिया के व्यापक सांस्कृतिक नेटवर्क "
+            "से जुड़ा हुआ था। संस्कृत अभिलेख और हिंदू धार्मिक प्रभाव इस "
+            "इतिहास का हिस्सा हैं। किसी विशेष स्थल को महाभारत के स्थान से "
+            "सीधे जोड़ने के लिए मूल अभिलेखों और विद्वानों के अनुवाद की "
+            "सावधानीपूर्वक जाँच आवश्यक है।"
+        ),
+        "evidence": [
+            "Sanskrit inscriptions are important sources for the history of early Southeast Asian kingdoms.",
+            "Specific claims about a Lao Kurukshetra should be verified from the original epigraphic record.",
+        ],
+        "search": "Laos Sanskrit inscriptions Devanika Vat Phou epigraphy",
+    },
+
+    "IDN": {
+        "name": "Indonesia",
+        "official": "Republic of Indonesia",
+        "flag": "🇮🇩",
+        "period": "Early historic – Present",
+        "category": "Living traditions",
+        "theme": "Wayang, Kakawin and Javanese epic culture",
+        "en": (
+            "Indonesia has one of the world's most distinctive living "
+            "Mahabharata traditions. In Java and Bali, the epic has been "
+            "adapted through Old Javanese literature, shadow-puppet theatre "
+            "and performance traditions. Wayang storytelling often reshapes "
+            "characters and episodes to reflect local ideas, values and "
+            "social contexts."
+        ),
+        "hi": (
+            "इंडोनेशिया में महाभारत की अत्यंत विशिष्ट जीवंत परंपरा मौजूद है। "
+            "जावा और बाली में यह महाकाव्य प्राचीन जावानी साहित्य, छाया "
+            "कठपुतली और रंगमंच के माध्यम से विकसित हुआ। वायंग कथाओं में "
+            "पात्रों और प्रसंगों को स्थानीय विचारों और सामाजिक संदर्भों "
+            "के अनुसार नए रूप दिए गए।"
+        ),
+        "evidence": [
+            "Old Javanese literature preserves adaptations of Mahabharata narratives.",
+            "Wayang puppet theatre is recognised by UNESCO as an important cultural tradition.",
+            "The Bharatayuddha is a major Javanese literary adaptation of the epic war.",
+        ],
+        "search": "Indonesia Old Javanese Bharatayuddha Wayang Mahabharata UNESCO",
+    },
+
+    "NPL": {
+        "name": "Nepal",
+        "official": "Federal Democratic Republic of Nepal",
+        "flag": "🇳🇵",
+        "period": "Medieval – Present",
+        "category": "Manuscripts and temples",
+        "theme": "Krishna temples and manuscript culture",
+        "en": (
+            "Nepal preserves a rich Sanskrit and Newar manuscript tradition. "
+            "Krishna-related temple architecture and illustrated religious "
+            "manuscripts reflect the importance of epic and devotional "
+            "literature in the Kathmandu Valley. The Krishna Mandir at "
+            "Patan is an important example of the region's religious "
+            "architecture."
+        ),
+        "hi": (
+            "नेपाल में संस्कृत और नेवारी पांडुलिपियों की समृद्ध परंपरा "
+            "सुरक्षित है। काठमांडू घाटी के कृष्ण मंदिर और सचित्र धार्मिक "
+            "ग्रंथ महाकाव्य तथा भक्ति साहित्य के महत्व को दर्शाते हैं। "
+            "पाटन का कृष्ण मंदिर इस क्षेत्र की महत्वपूर्ण धार्मिक "
+            "वास्तुकला का उदाहरण है।"
+        ),
+        "evidence": [
+            "Krishna Mandir at Patan is an important monument of the Malla period.",
+            "Nepal's manuscript collections are valuable sources for Sanskrit and religious studies.",
+        ],
+        "search": "Nepal Patan Krishna Mandir Sanskrit Bhagavad Gita manuscripts",
+    },
+
+    "MYS": {
+        "name": "Malaysia",
+        "official": "Malaysia",
+        "flag": "🇲🇾",
+        "period": "Traditional – Present",
+        "category": "Performance traditions",
+        "theme": "Wayang Kulit and the Pandavas",
+        "en": (
+            "The Mahabharata entered Malay cultural life through regional "
+            "literary and performance traditions. Wayang Kulit Kelantan "
+            "has included stories connected with the Pandavas, often "
+            "adapted into local storytelling forms. These performances "
+            "show how epic narratives can take on distinct regional "
+            "identities."
+        ),
+        "hi": (
+            "महाभारत ने क्षेत्रीय साहित्य और प्रदर्शन कलाओं के माध्यम से "
+            "मलय संस्कृति में स्थान बनाया। केलंतान की वायंग कुलित परंपरा "
+            "में पांडवों से जुड़ी कथाएँ स्थानीय कहानी कहने की शैली में "
+            "प्रस्तुत की जाती रही हैं।"
+        ),
+        "evidence": [
+            "Wayang Kulit Kelantan is an important Malaysian shadow-puppet tradition.",
+            "Local performances adapt epic characters and narratives to Malay cultural settings.",
+        ],
+        "search": "Malaysia Wayang Kulit Kelantan Pendawa Lima Mahabharata",
+    },
+
+    "FRA": {
+        "name": "France",
+        "official": "French Republic",
+        "flag": "🇫🇷",
+        "period": "20th century – Present",
+        "category": "Theatre and scholarship",
+        "theme": "Peter Brook's Mahabharata",
+        "en": (
+            "France became an important stage for the international "
+            "presentation of the Mahabharata through Peter Brook and "
+            "Jean-Claude Carrière's celebrated theatrical adaptation. "
+            "First presented at the Avignon Festival in 1985, the production "
+            "introduced audiences around the world to a large-scale dramatic "
+            "interpretation of the epic."
+        ),
+        "hi": (
+            "पीटर ब्रुक और जाँ-क्लोद कैरियर द्वारा तैयार महाभारत का "
+            "नाट्य रूपांतरण फ्रांस में इस महाकाव्य की अंतरराष्ट्रीय "
+            "प्रस्तुति का महत्वपूर्ण उदाहरण बना। 1985 के एविग्नॉन "
+            "महोत्सव में प्रस्तुत इस नाटक ने विश्वभर के दर्शकों तक "
+            "महाभारत की कथा पहुँचाई।"
+        ),
+        "evidence": [
+            "Peter Brook's theatrical Mahabharata was presented at the Avignon Festival in 1985.",
+            "The production became an influential international interpretation of the epic.",
+        ],
+        "search": "Peter Brook Jean Claude Carriere Mahabharata Avignon 1985",
+    },
+
+    "GBR": {
+        "name": "United Kingdom",
+        "official": "United Kingdom",
+        "flag": "🇬🇧",
+        "period": "18th century – Present",
+        "category": "Translation and archives",
+        "theme": "The first English Gita translation",
+        "en": (
+            "The United Kingdom played a major role in introducing the "
+            "Bhagavad Gita to English-speaking readers. Charles Wilkins "
+            "published an English translation in 1785. British libraries "
+            "and collections also preserve manuscripts, translations "
+            "and illustrated works connected with the Mahabharata and "
+            "its wider reception."
+        ),
+        "hi": (
+            "अंग्रेज़ी भाषी पाठकों तक भगवद्गीता पहुँचाने में ब्रिटेन की "
+            "महत्वपूर्ण भूमिका रही। चार्ल्स विल्किन्स ने 1785 में "
+            "गीता का अंग्रेज़ी अनुवाद प्रकाशित किया। ब्रिटिश पुस्तकालयों "
+            "और संग्रहों में महाभारत से जुड़ी पांडुलिपियाँ, अनुवाद "
+            "और चित्रकृतियाँ भी सुरक्षित हैं।"
+        ),
+        "evidence": [
+            "Charles Wilkins published an English translation of the Bhagavad Gita in 1785.",
+            "The British Library, Bodleian Library and Royal Asiatic Society hold important South Asian collections.",
+        ],
+        "search": "Charles Wilkins Bhagavad Gita 1785 British Library Mahabharata manuscripts",
+    },
+
+    "NLD": {
+        "name": "Netherlands",
+        "official": "Kingdom of the Netherlands",
+        "flag": "🇳🇱",
+        "period": "19th century – Present",
+        "category": "Museum collections",
+        "theme": "Indonesian performance heritage",
+        "en": (
+            "Dutch museums preserve important collections connected with "
+            "the history of Indonesia and its performing arts. These "
+            "collections provide opportunities to study how characters "
+            "and stories from the Mahabharata developed in Javanese "
+            "theatre, sculpture and material culture."
+        ),
+        "hi": (
+            "नीदरलैंड के संग्रहालयों में इंडोनेशिया के इतिहास और "
+            "प्रदर्शन कलाओं से जुड़ी महत्वपूर्ण वस्तुएँ सुरक्षित हैं। "
+            "इन संग्रहों के माध्यम से जावानी रंगमंच, मूर्तिकला और "
+            "भौतिक संस्कृति में महाभारत के पात्रों और कथाओं के विकास "
+            "का अध्ययन किया जा सकता है।"
+        ),
+        "evidence": [
+            "Dutch museum collections document historical links with Indonesia.",
+            "Object-level claims should be checked against the relevant museum catalogue.",
+        ],
+        "search": "Netherlands museum Javanese wayang Mahabharata collection",
+    },
+
+    "DEU": {
+        "name": "Germany",
+        "official": "Federal Republic of Germany",
+        "flag": "🇩🇪",
+        "period": "19th century – Present",
+        "category": "Indology",
+        "theme": "Sanskrit scholarship and the Gita",
+        "en": (
+            "Germany became an important centre of European Sanskrit "
+            "scholarship. August Wilhelm von Schlegel published a "
+            "Sanskrit–Latin edition of the Bhagavad Gita in 1823. "
+            "German universities and collections have contributed "
+            "to the philological study of Sanskrit literature and "
+            "the Mahabharata."
+        ),
+        "hi": (
+            "जर्मनी यूरोपीय संस्कृत अध्ययन का एक महत्वपूर्ण केंद्र बना। "
+            "ऑगस्ट विल्हेल्म फॉन श्लेगल ने 1823 में भगवद्गीता का "
+            "संस्कृत-लैटिन संस्करण प्रकाशित किया। जर्मन विश्वविद्यालयों "
+            "और संग्रहों ने संस्कृत साहित्य तथा महाभारत के भाषाशास्त्रीय "
+            "अध्ययन में योगदान दिया है।"
+        ),
+        "evidence": [
+            "A.W. von Schlegel published a Sanskrit–Latin Gita edition in 1823.",
+            "German Indology helped shape the academic study of Sanskrit texts in Europe.",
+        ],
+        "search": "August Wilhelm von Schlegel Bhagavad Gita 1823 Sanskrit Latin",
+    },
+
+    "USA": {
+        "name": "United States",
+        "official": "United States of America",
+        "flag": "🇺🇸",
+        "period": "19th century – Present",
+        "category": "Philosophy and diaspora",
+        "theme": "The Gita in American intellectual life",
+        "en": (
+            "The Bhagavad Gita became influential in American intellectual "
+            "and spiritual circles through translations, lectures and "
+            "Indian philosophical movements. Swami Vivekananda's "
+            "participation in the 1893 World's Parliament of Religions "
+            "in Chicago helped introduce wider audiences to Indian "
+            "religious and philosophical ideas."
+        ),
+        "hi": (
+            "अनुवादों, व्याख्यानों और भारतीय दार्शनिक आंदोलनों के माध्यम "
+            "से भगवद्गीता ने अमेरिकी बौद्धिक और आध्यात्मिक जगत में "
+            "प्रभाव बनाया। 1893 में शिकागो के विश्व धर्म संसद में "
+            "स्वामी विवेकानंद की भागीदारी ने भारतीय विचारों को व्यापक "
+            "दर्शकों तक पहुँचाया।"
+        ),
+        "evidence": [
+            "Swami Vivekananda addressed the World's Parliament of Religions in Chicago in 1893.",
+            "American libraries and universities preserve major Bhagavad Gita translations and studies.",
+        ],
+        "search": "Bhagavad Gita America Vivekananda Chicago 1893 translations",
+    },
+
+    "CAN": {
+        "name": "Canada",
+        "official": "Canada",
+        "flag": "🇨🇦",
+        "period": "20th century – Present",
+        "category": "Diaspora and education",
+        "theme": "The Gita in Canadian communities",
+        "en": (
+            "The Bhagavad Gita is studied and celebrated in Canadian "
+            "Hindu communities, temples and educational settings. "
+            "Translations, public lectures and cultural programmes "
+            "have helped sustain the text's presence among both "
+            "diaspora communities and wider audiences."
+        ),
+        "hi": (
+            "कनाडा के हिंदू समुदायों, मंदिरों और शैक्षणिक संस्थानों "
+            "में भगवद्गीता का अध्ययन और पाठ होता है। अनुवाद, सार्वजनिक "
+            "व्याख्यान और सांस्कृतिक कार्यक्रम इस ग्रंथ की परंपरा "
+            "को जीवित रखते हैं।"
+        ),
+        "evidence": [
+            "Community temples and cultural organisations provide settings for Gita study.",
+            "Specific institutional programmes should be verified individually.",
+        ],
+        "search": "Canada Bhagavad Gita Hindu community university study",
+    },
+
+    "AUS": {
+        "name": "Australia",
+        "official": "Commonwealth of Australia",
+        "flag": "🇦🇺",
+        "period": "20th century – Present",
+        "category": "Diaspora and education",
+        "theme": "The Gita in Australian cultural life",
+        "en": (
+            "Australian Hindu communities have helped establish the "
+            "Bhagavad Gita as a part of religious education, public "
+            "celebrations and interfaith dialogue. The text is also "
+            "available through university libraries and translations."
+        ),
+        "hi": (
+            "ऑस्ट्रेलिया के हिंदू समुदायों ने भगवद्गीता को धार्मिक "
+            "शिक्षा, सार्वजनिक उत्सवों और अंतरधार्मिक संवाद का हिस्सा "
+            "बनाए रखने में योगदान दिया है। यह ग्रंथ विश्वविद्यालय "
+            "पुस्तकालयों और अनुवादों के माध्यम से भी उपलब्ध है।"
+        ),
+        "evidence": [
+            "Australian Hindu organisations organise religious and educational activities.",
+            "The Gita is available in public and university library collections.",
+        ],
+        "search": "Australia Bhagavad Gita Hindu temples university collections",
+    },
+
+    "ITA": {
+        "name": "Italy",
+        "official": "Italian Republic",
+        "flag": "🇮🇹",
+        "period": "19th century – Present",
+        "category": "Comparative philosophy",
+        "theme": "Indian epic literature in European scholarship",
+        "en": (
+            "Italy forms part of the wider European history of Sanskrit "
+            "and Indian philosophical studies. The Bhagavad Gita and "
+            "Mahabharata have been translated, discussed and studied "
+            "within comparative religion, philosophy and literature."
+        ),
+        "hi": (
+            "इटली यूरोप में संस्कृत और भारतीय दर्शन के अध्ययन की "
+            "व्यापक परंपरा का हिस्सा है। भगवद्गीता और महाभारत का "
+            "अनुवाद तथा अध्ययन तुलनात्मक धर्म, दर्शन और साहित्य "
+            "के क्षेत्रों में किया गया है।"
+        ),
+        "evidence": [
+            "Italian scholarship forms part of the European study of Indian religions and philosophy.",
+            "Specific translations and editions should be documented individually.",
+        ],
+        "search": "Italy Bhagavad Gita Sanskrit studies translation",
+    },
+
+    "THA": {
+        "name": "Thailand",
+        "official": "Kingdom of Thailand",
+        "flag": "🇹🇭",
+        "period": "Ancient – Present",
+        "category": "Epic influence",
+        "theme": "Indian epic traditions in Thailand",
+        "en": (
+            "Thailand has a long history of cultural exchange with "
+            "India. Hindu and Buddhist ideas influenced Thai royal "
+            "culture, literature and visual traditions. The Ramayana "
+            "is more prominent in Thai cultural heritage, while the "
+            "broader Sanskrit epic world provides an important context "
+            "for understanding these connections."
+        ),
+        "hi": (
+            "थाईलैंड का भारत के साथ लंबा सांस्कृतिक आदान-प्रदान रहा है। "
+            "हिंदू और बौद्ध विचारों ने थाई राजपरंपरा, साहित्य और "
+            "दृश्य कलाओं को प्रभावित किया। थाई सांस्कृतिक विरासत में "
+            "रामायण अधिक प्रमुख है, जबकि व्यापक संस्कृत महाकाव्य "
+            "परंपरा इन संबंधों को समझने का संदर्भ देती है।"
+        ),
+        "evidence": [
+            "Thai royal and religious culture reflects long-standing Indian cultural connections.",
+            "The Ramakien is a major Thai adaptation of the Ramayana.",
+        ],
+        "search": "Thailand Indian epic influence Sanskrit Mahabharata culture",
+    },
+
+    "RUS": {
+        "name": "Russia",
+        "official": "Russian Federation",
+        "flag": "🇷🇺",
+        "period": "19th century – Present",
+        "category": "Translation and philosophy",
+        "theme": "Russian engagement with the Gita",
+        "en": (
+            "The Bhagavad Gita has been translated and studied in "
+            "Russian intellectual and religious circles. Its discussions "
+            "of duty, action, knowledge and spiritual discipline have "
+            "made it a subject of interest in comparative philosophy "
+            "and literature."
+        ),
+        "hi": (
+            "भगवद्गीता का रूसी भाषा में अनुवाद और अध्ययन किया गया है। "
+            "कर्तव्य, कर्म, ज्ञान और आध्यात्मिक अनुशासन पर इसके विचारों "
+            "ने तुलनात्मक दर्शन और साहित्य में रुचि पैदा की है।"
+        ),
+        "evidence": [
+            "Russian translations and editions of the Bhagavad Gita form part of its international reception.",
+            "Specific publication dates and translators should be checked against bibliographic catalogues.",
+        ],
+        "search": "Russian translation Bhagavad Gita history publication",
+    },
+
+    "JPN": {
+        "name": "Japan",
+        "official": "Japan",
+        "flag": "🇯🇵",
+        "period": "Modern scholarship – Present",
+        "category": "Comparative philosophy",
+        "theme": "Indian philosophy in Japanese scholarship",
+        "en": (
+            "Japan has a significant academic tradition of studying "
+            "Indian religions, Sanskrit and Buddhist philosophy. "
+            "The Bhagavad Gita and Mahabharata are studied within "
+            "broader research into Indian literature, religion and "
+            "the movement of ideas across Asia."
+        ),
+        "hi": (
+            "जापान में भारतीय धर्म, संस्कृत और बौद्ध दर्शन के अध्ययन "
+            "की महत्वपूर्ण शैक्षणिक परंपरा है। भगवद्गीता और महाभारत "
+            "का अध्ययन भारतीय साहित्य, धर्म और एशिया में विचारों "
+            "के प्रसार के व्यापक संदर्भ में किया जाता है।"
+        ),
+        "evidence": [
+            "Japanese universities have traditions of Buddhist and Indian religious studies.",
+            "Mahabharata scholarship should be distinguished from broader Buddhist and Sanskrit research.",
+        ],
+        "search": "Japan Sanskrit Mahabharata Bhagavad Gita academic research",
+    },
+
+    "CHN": {
+        "name": "China",
+        "official": "People's Republic of China",
+        "flag": "🇨🇳",
+        "period": "Modern scholarship – Present",
+        "category": "Comparative literature",
+        "theme": "Indian epic studies in China",
+        "en": (
+            "Chinese academic interest in Indian civilisation includes "
+            "Sanskrit, Buddhism, Indian philosophy and classical literature. "
+            "The Mahabharata and Bhagavad Gita can be studied within "
+            "this broader history of intellectual exchange and "
+            "comparative literature."
+        ),
+        "hi": (
+            "चीनी अकादमिक जगत में भारतीय सभ्यता के अध्ययन में संस्कृत, "
+            "बौद्ध धर्म, भारतीय दर्शन और शास्त्रीय साहित्य शामिल हैं। "
+            "महाभारत और भगवद्गीता को इस बौद्धिक आदान-प्रदान और "
+            "तुलनात्मक साहित्य के व्यापक संदर्भ में देखा जा सकता है।"
+        ),
+        "evidence": [
+            "Chinese Indological research covers Indian religions, literature and philosophy.",
+            "Claims about complete translations should be supported by exact bibliographic records.",
+        ],
+        "search": "China Mahabharata Bhagavad Gita Chinese translation scholarship",
+    },
+
+    "SGP": {
+        "name": "Singapore",
+        "official": "Republic of Singapore",
+        "flag": "🇸🇬",
+        "period": "19th century – Present",
+        "category": "Diaspora and performance",
+        "theme": "The Gita in a multicultural society",
+        "en": (
+            "Singapore's Indian communities have maintained religious, "
+            "literary and cultural traditions connected with the "
+            "Bhagavad Gita. Temples, educational groups and public "
+            "cultural activities provide settings for the continued "
+            "study and presentation of Indian epics."
+        ),
+        "hi": (
+            "सिंगापुर के भारतीय समुदायों ने भगवद्गीता से जुड़ी धार्मिक, "
+            "साहित्यिक और सांस्कृतिक परंपराओं को बनाए रखा है। मंदिर, "
+            "शैक्षणिक समूह और सार्वजनिक सांस्कृतिक कार्यक्रम भारतीय "
+            "महाकाव्यों के अध्ययन और प्रस्तुति के महत्वपूर्ण माध्यम हैं।"
+        ),
+        "evidence": [
+            "Singapore's Indian heritage includes religious and cultural institutions.",
+            "Community-level activities should be verified through individual institutional records.",
+        ],
+        "search": "Singapore Bhagavad Gita Indian heritage Hindu temples",
+    },
+
+    "POL": {
+        "name": "Poland",
+        "official": "Republic of Poland",
+        "flag": "🇵🇱",
+        "period": "Modern scholarship – Present",
+        "category": "Indology",
+        "theme": "Indian philosophy in Polish scholarship",
+        "en": (
+            "Poland has participated in the European academic study "
+            "of Indian languages, religions and philosophy. The Gita "
+            "and Mahabharata form part of the wider corpus of Indian "
+            "classical literature available to scholars and readers "
+            "through translations and academic research."
+        ),
+        "hi": (
+            "पोलैंड ने भारतीय भाषाओं, धर्मों और दर्शन के यूरोपीय "
+            "शैक्षणिक अध्ययन में योगदान दिया है। गीता और महाभारत "
+            "अनुवादों तथा अकादमिक शोध के माध्यम से भारतीय शास्त्रीय "
+            "साहित्य के व्यापक अध्ययन का हिस्सा हैं।"
+        ),
+        "evidence": [
+            "European Indology includes scholarship from Poland.",
+            "Individual editions and translations require bibliographic verification.",
+        ],
+        "search": "Poland Indology Bhagavad Gita Sanskrit scholarship",
+    },
+
+    "CZE": {
+        "name": "Czechia",
+        "official": "Czech Republic",
+        "flag": "🇨🇿",
+        "period": "Modern scholarship – Present",
+        "category": "Indology",
+        "theme": "Sanskrit studies in Central Europe",
+        "en": (
+            "Czech academic traditions have contributed to the study "
+            "of Sanskrit and Indian religious thought. The Bhagavad "
+            "Gita and Mahabharata belong to the classical literature "
+            "studied within the wider field of Indology."
+        ),
+        "hi": (
+            "चेक शैक्षणिक परंपरा ने संस्कृत और भारतीय धार्मिक विचारों "
+            "के अध्ययन में योगदान दिया है। भगवद्गीता और महाभारत "
+            "इंडोलॉजी के व्यापक क्षेत्र में अध्ययन किए जाने वाले "
+            "प्रमुख शास्त्रीय ग्रंथ हैं।"
+        ),
+        "evidence": [
+            "Czech Indological scholarship forms part of Central European Sanskrit studies.",
+            "Specific translations should be checked against library catalogues.",
+        ],
+        "search": "Czech Republic Sanskrit Indology Bhagavad Gita",
+    },
+
+    "FIN": {
+        "name": "Finland",
+        "official": "Republic of Finland",
+        "flag": "🇫🇮",
+        "period": "Modern scholarship – Present",
+        "category": "Comparative religion",
+        "theme": "Indian religious texts in Finnish scholarship",
+        "en": (
+            "The Bhagavad Gita is accessible to Finnish readers through "
+            "international translations and academic discussions of "
+            "Indian philosophy. Finnish research into religion and "
+            "comparative thought provides a context for studying "
+            "the text's ideas and reception."
+        ),
+        "hi": (
+            "अंतरराष्ट्रीय अनुवादों और भारतीय दर्शन पर अकादमिक चर्चाओं "
+            "के माध्यम से भगवद्गीता फिनलैंड के पाठकों तक पहुँची है। "
+            "धर्म और तुलनात्मक विचारों पर फिनिश शोध इस ग्रंथ के "
+            "विचारों और प्रभाव को समझने का संदर्भ देता है।"
+        ),
+        "evidence": [
+            "The text is available through international translation and research networks.",
+            "Specific claims about Finnish-language editions need catalogue verification.",
+        ],
+        "search": "Finland Bhagavad Gita Finnish translation library",
+    },
+
+    "LKA": {
+        "name": "Sri Lanka",
+        "official": "Democratic Socialist Republic of Sri Lanka",
+        "flag": "🇱🇰",
+        "period": "Ancient – Present",
+        "category": "Shared South Asian traditions",
+        "theme": "Epic culture across the Indian Ocean",
+        "en": (
+            "Sri Lanka shares a long history of cultural and religious "
+            "exchange with the Indian subcontinent. The Ramayana has "
+            "a particularly visible place in popular traditions, "
+            "while the Bhagavad Gita and Mahabharata are part of the "
+            "wider South Asian literary and philosophical heritage."
+        ),
+        "hi": (
+            "श्रीलंका का भारतीय उपमहाद्वीप के साथ लंबा सांस्कृतिक और "
+            "धार्मिक आदान-प्रदान रहा है। लोकप्रिय परंपराओं में रामायण "
+            "का विशेष स्थान है, जबकि भगवद्गीता और महाभारत व्यापक "
+            "दक्षिण एशियाई साहित्यिक और दार्शनिक विरासत का हिस्सा हैं।"
+        ),
+        "evidence": [
+            "Sri Lanka has deep historical links with South Asian religious and literary traditions.",
+            "Local epic traditions should be distinguished from direct textual evidence of Mahabharata transmission.",
+        ],
+        "search": "Sri Lanka Mahabharata Bhagavad Gita South Asian literary heritage",
+    },
+
+    "BRA": {
+        "name": "Brazil",
+        "official": "Federative Republic of Brazil",
+        "flag": "🇧🇷",
+        "period": "20th century – Present",
+        "category": "Translation and diaspora",
+        "theme": "Indian philosophy in Brazil",
+        "en": (
+            "The Bhagavad Gita is read in Brazil through Portuguese "
+            "translations, yoga communities and comparative philosophy. "
+            "Its discussions of action, self-knowledge and spiritual "
+            "discipline have reached readers beyond traditional "
+            "Hindu communities."
+        ),
+        "hi": (
+            "पुर्तगाली अनुवादों, योग समुदायों और तुलनात्मक दर्शन के "
+            "माध्यम से भगवद्गीता ब्राज़ील में पढ़ी जाती है। कर्म, "
+            "आत्मज्ञान और आध्यात्मिक अनुशासन पर इसके विचार पारंपरिक "
+            "हिंदू समुदायों से बाहर भी पाठकों तक पहुँचे हैं।"
+        ),
+        "evidence": [
+            "Portuguese translations have helped expand access to the Bhagavad Gita.",
+            "Local organisations and publication histories should be documented individually.",
+        ],
+        "search": "Brazil Bhagavad Gita Portuguese translation Hindu communities",
+    },
+
+    "MUS": {
+        "name": "Mauritius",
+        "official": "Republic of Mauritius",
+        "flag": "🇲🇺",
+        "period": "19th century – Present",
+        "category": "Diaspora heritage",
+        "theme": "The Gita in Mauritian Indian heritage",
+        "en": (
+            "Mauritius has a strong Indian diaspora heritage shaped "
+            "by migration during the colonial period. Hindu religious "
+            "texts, including the Bhagavad Gita, remain part of "
+            "community worship, education and cultural identity."
+        ),
+        "hi": (
+            "मॉरीशस की भारतीय प्रवासी विरासत औपनिवेशिक काल के दौरान "
+            "हुए प्रवास से गहराई से जुड़ी है। भगवद्गीता सहित हिंदू "
+            "धार्मिक ग्रंथ आज भी सामुदायिक पूजा, शिक्षा और सांस्कृतिक "
+            "पहचान का हिस्सा हैं।"
+        ),
+        "evidence": [
+            "Mauritius has a significant Indian diaspora heritage.",
+            "The Gita remains part of religious and cultural activities in Hindu communities.",
+        ],
+        "search": "Mauritius Bhagavad Gita Indian diaspora heritage",
+    },
+
+    "MNG": {
+        "name": "Mongolia",
+        "official": "Mongolia",
+        "flag": "🇲🇳",
+        "period": "Modern comparative research",
+        "category": "Comparative traditions",
+        "theme": "Asian philosophical connections",
+        "en": (
+            "Mongolia has a long history of Buddhist intellectual "
+            "and cultural traditions. Comparative studies can examine "
+            "connections between Indian philosophical ideas and the "
+            "wider movement of religious thought across Asia, while "
+            "avoiding unsupported claims of direct Mahabharata "
+            "transmission."
+        ),
+        "hi": (
+            "मंगोलिया में बौद्ध बौद्धिक और सांस्कृतिक परंपराओं का "
+            "लंबा इतिहास है। तुलनात्मक अध्ययन एशिया में धार्मिक "
+            "विचारों के प्रसार और भारतीय दार्शनिक विचारों के संबंधों "
+            "को समझ सकते हैं, लेकिन महाभारत के सीधे प्रसार के "
+            "अप्रमाणित दावों से बचना चाहिए।"
+        ),
+        "evidence": [
+            "Mongolia has a major Buddhist cultural and literary heritage.",
+            "Direct Mahabharata transmission should not be assumed without textual evidence.",
+        ],
+        "search": "Mongolia Indian philosophy Buddhism Sanskrit cultural exchange",
+    },
+
+    "KOR": {
+        "name": "South Korea",
+        "official": "Republic of Korea",
+        "flag": "🇰🇷",
+        "period": "Modern scholarship – Present",
+        "category": "Comparative literature",
+        "theme": "Indian epics in Korean academic study",
+        "en": (
+            "South Korean scholarship engages with Indian religion, "
+            "Buddhism and classical literature. The Mahabharata and "
+            "Bhagavad Gita can be explored through comparative "
+            "literature and the broader history of intellectual "
+            "exchange between South and East Asia."
+        ),
+        "hi": (
+            "दक्षिण कोरिया में भारतीय धर्म, बौद्ध धर्म और शास्त्रीय "
+            "साहित्य पर अकादमिक अध्ययन होता है। महाभारत और भगवद्गीता "
+            "को तुलनात्मक साहित्य तथा दक्षिण और पूर्वी एशिया के "
+            "बौद्धिक आदान-प्रदान के व्यापक इतिहास में देखा जा सकता है।"
+        ),
+        "evidence": [
+            "Indian religious and literary studies form part of wider Asian studies.",
+            "Specific Korean editions and translations need bibliographic confirmation.",
+        ],
+        "search": "South Korea Mahabharata Bhagavad Gita Korean translation",
+    },
+
+    "ISR": {
+        "name": "Israel",
+        "official": "State of Israel",
+        "flag": "🇮🇱",
+        "period": "Modern scholarship – Present",
+        "category": "Comparative philosophy",
+        "theme": "The Gita and comparative religious thought",
+        "en": (
+            "The Bhagavad Gita is available in Israel through "
+            "international translations, academic study and "
+            "contemporary spiritual interest in Indian philosophy. "
+            "Comparative approaches provide a way to study its "
+            "ethical and philosophical themes."
+        ),
+        "hi": (
+            "अंतरराष्ट्रीय अनुवादों, अकादमिक अध्ययन और भारतीय दर्शन "
+            "में आधुनिक रुचि के माध्यम से भगवद्गीता इज़राइल में "
+            "उपलब्ध है। तुलनात्मक अध्ययन इसके नैतिक और दार्शनिक "
+            "विचारों को समझने का अवसर देते हैं।"
+        ),
+        "evidence": [
+            "International translations make the Gita accessible to readers in Israel.",
+            "Specific institutional claims require individual verification.",
+        ],
+        "search": "Israel Bhagavad Gita Hebrew translation Indian philosophy",
+    },
+
+    "ZAF": {
+        "name": "South Africa",
+        "official": "Republic of South Africa",
+        "flag": "🇿🇦",
+        "period": "19th century – Present",
+        "category": "Diaspora and social thought",
+        "theme": "Gandhi and the Bhagavad Gita",
+        "en": (
+            "South Africa holds a special place in the modern history "
+            "of the Bhagavad Gita through Mahatma Gandhi's years there. "
+            "Gandhi drew deeply on the Gita's ideas of self-discipline "
+            "and non-attachment. Indian diaspora communities also "
+            "helped preserve religious and literary traditions."
+        ),
+        "hi": (
+            "भगवद्गीता के आधुनिक इतिहास में दक्षिण अफ्रीका का विशेष "
+            "स्थान है। महात्मा गांधी ने अपने दक्षिण अफ्रीका प्रवास "
+            "के दौरान गीता के आत्मसंयम और अनासक्ति संबंधी विचारों "
+            "से गहरा प्रेरणा-स्रोत प्राप्त किया। भारतीय प्रवासी "
+            "समुदायों ने भी धार्मिक और साहित्यिक परंपराओं को सुरक्षित रखा।"
+        ),
+        "evidence": [
+            "Gandhi's South African years were formative in his political and ethical development.",
+            "His interpretation of the Gita became central to his philosophy of action and non-attachment.",
+        ],
+        "search": "Gandhi South Africa Bhagavad Gita Anasaktiyoga history",
+    },
+
+    "TTO": {
+        "name": "Trinidad and Tobago",
+        "official": "Republic of Trinidad and Tobago",
+        "flag": "🇹🇹",
+        "period": "19th century – Present",
+        "category": "Diaspora heritage",
+        "theme": "The Gita in Caribbean Indian communities",
+        "en": (
+            "The Bhagavad Gita travelled to Trinidad and Tobago through "
+            "Indian migration during the indenture period. It became "
+            "part of religious teaching, community gatherings and "
+            "the preservation of Indian cultural identity in the Caribbean."
+        ),
+        "hi": (
+            "भारतीय अनुबंधित श्रमिकों के प्रवास के दौरान भगवद्गीता "
+            "त्रिनिदाद और टोबैगो पहुँची। यह धार्मिक शिक्षा, सामुदायिक "
+            "आयोजनों और कैरेबियन क्षेत्र में भारतीय सांस्कृतिक पहचान "
+            "को सुरक्षित रखने का हिस्सा बनी।"
+        ),
+        "evidence": [
+            "Indian indentured migration shaped Trinidad and Tobago's cultural history.",
+            "Hindu religious texts remain important in community and festival traditions.",
+        ],
+        "search": "Trinidad Tobago Indian indenture Bhagavad Gita history",
+    },
+
+    "IRN": {
+        "name": "Iran",
+        "official": "Islamic Republic of Iran",
+        "flag": "🇮🇷",
+        "period": "16th century – Present",
+        "category": "Persian translation history",
+        "theme": "The Mahabharata and the Persian Razmnama",
+        "en": (
+            "The Persian-speaking world played an important role in "
+            "the translation history of the Mahabharata. Under Mughal "
+            "emperor Akbar, the epic was translated into Persian as "
+            "the Razmnama. Persian literary culture became a significant "
+            "medium through which Indian epic narratives reached "
+            "new audiences."
+        ),
+        "hi": (
+            "फ़ारसी भाषी संसार ने महाभारत के अनुवाद इतिहास में "
+            "महत्वपूर्ण भूमिका निभाई। मुगल सम्राट अकबर के शासनकाल "
+            "में इस महाकाव्य का फ़ारसी अनुवाद रज़्मनामा के रूप में "
+            "तैयार हुआ। फ़ारसी साहित्यिक संस्कृति के माध्यम से "
+            "भारतीय महाकाव्य कथाएँ नए पाठकों तक पहुँचीं।"
+        ),
+        "evidence": [
+            "The Razmnama was produced under Akbar's Mughal translation project.",
+            "The Persian translation history should be distinguished from the modern borders of Iran.",
+        ],
+        "search": "Razmnama Akbar Persian Mahabharata translation manuscript",
+    },
+
+    "VNM": {
+        "name": "Vietnam",
+        "official": "Socialist Republic of Vietnam",
+        "flag": "🇻🇳",
+        "period": "Ancient – Medieval",
+        "category": "Champa heritage",
+        "theme": "Sanskrit inscriptions in ancient Champa",
+        "en": (
+            "The ancient kingdom of Champa, in present-day Vietnam, "
+            "was part of the wider Sanskrit cultural world of Southeast "
+            "Asia. Its inscriptions and religious monuments reflect "
+            "Indian cultural influences. These sources are valuable "
+            "for understanding the movement of Hindu ideas and "
+            "literary traditions across the region."
+        ),
+        "hi": (
+            "वर्तमान वियतनाम में स्थित प्राचीन चंपा राज्य दक्षिण-पूर्व "
+            "एशिया के व्यापक संस्कृत सांस्कृतिक संसार का हिस्सा था। "
+            "इसके अभिलेख और धार्मिक स्मारक भारतीय सांस्कृतिक प्रभावों "
+            "को दर्शाते हैं। ये स्रोत क्षेत्र में हिंदू विचारों और "
+            "साहित्यिक परंपराओं के प्रसार को समझने में सहायक हैं।"
+        ),
+        "evidence": [
+            "Champa inscriptions are important sources for the history of Sanskrit in Southeast Asia.",
+            "Mỹ Sơn is a major archaeological and religious complex associated with ancient Champa.",
+        ],
+        "search": "Vietnam Champa Sanskrit inscriptions My Son Hindu heritage",
+    },
+
+    "PAK": {
+        "name": "Pakistan",
+        "official": "Islamic Republic of Pakistan",
+        "flag": "🇵🇰",
+        "period": "Ancient tradition – Present",
+        "category": "Epic geography",
+        "theme": "The Mahabharata and the ancient northwest",
+        "en": (
+            "The territory of present-day Pakistan formed part of the "
+            "historical northwest of the Indian subcontinent. Ancient "
+            "sites and regional traditions are relevant to the wider "
+            "history of South Asian religions and epic geography. "
+            "Specific Mahabharata episodes associated with a site "
+            "should be presented as traditional accounts unless "
+            "supported by independent historical evidence."
+        ),
+        "hi": (
+            "वर्तमान पाकिस्तान का भूभाग भारतीय उपमहाद्वीप के ऐतिहासिक "
+            "उत्तर-पश्चिमी क्षेत्र का हिस्सा रहा है। यहाँ के प्राचीन "
+            "स्थल और क्षेत्रीय परंपराएँ दक्षिण एशिया के धार्मिक इतिहास "
+            "और महाकाव्य भूगोल को समझने में उपयोगी हैं। किसी विशेष "
+            "स्थल को महाभारत के प्रसंग से जोड़ते समय परंपरागत कथा "
+            "और ऐतिहासिक प्रमाण के बीच अंतर स्पष्ट रखना चाहिए।"
+        ),
+        "evidence": [
+            "The Salt Range and Katas Raj complex are important historical and religious sites.",
+            "Associations with specific Mahabharata episodes should be labelled as tradition unless independently established.",
+        ],
+        "search": "Pakistan Katas Raj Mahabharata Pandavas historical tradition",
+    },
+}
+
+
+# ============================================================
+# MAP AND COUNTRY METADATA
+# ============================================================
+
+ISO3_TO_ISO2 = {
+    "IND": "IN", "KHM": "KH", "LAO": "LA", "IDN": "ID",
+    "NPL": "NP", "MYS": "MY", "FRA": "FR", "GBR": "GB",
+    "NLD": "NL", "DEU": "DE", "USA": "US", "CAN": "CA",
+    "AUS": "AU", "ITA": "IT", "THA": "TH", "RUS": "RU",
+    "JPN": "JP", "CHN": "CN", "SGP": "SG", "POL": "PL",
+    "CZE": "CZ", "FIN": "FI", "LKA": "LK", "BRA": "BR",
+    "MUS": "MU", "MNG": "MN", "KOR": "KR", "ISR": "IL",
+    "ZAF": "ZA", "TTO": "TT", "IRN": "IR", "VNM": "VN",
+    "PAK": "PK",
+}
+
+MAP_COLORS = [
+    "#D9B56D", "#B58C4D", "#9C7544", "#E2C58E",
+    "#C5A46A", "#F0D9A7", "#A98B59", "#D3B77D",
+    "#8E754C", "#E9D2A0",
+]
+
+CATEGORY_OPTIONS = [
+    "All categories",
+    "Epic origins",
+    "Temple heritage",
+    "Sanskrit heritage",
+    "Living traditions",
+    "Manuscripts and temples",
+    "Performance traditions",
+    "Theatre and scholarship",
+    "Translation and archives",
+    "Museum collections",
+    "Indology",
+    "Philosophy and diaspora",
+    "Diaspora and education",
+    "Comparative philosophy",
+    "Epic influence",
+    "Comparative literature",
+    "Diaspora and performance",
+    "Shared South Asian traditions",
+    "Translation and diaspora",
+    "Diaspora heritage",
+    "Comparative traditions",
+    "Modern scholarship",
+    "Diaspora and social thought",
+    "Persian translation history",
+    "Champa heritage",
+    "Epic geography",
+]
+
+
+# ============================================================
+# SESSION STATE
+# ============================================================
+
+if "selected_iso" not in st.session_state:
+    st.session_state.selected_iso = None
+
+if "language" not in st.session_state:
+    st.session_state.language = "English"
+
+
+# ============================================================
+# HELPER FUNCTIONS
+# ============================================================
+
+def safe_text(value: str) -> str:
+    return html.escape(str(value))
+
+
+def get_country(iso: str) -> dict:
+    return COUNTRIES[iso]
+
+
+def get_description(data: dict) -> str:
+    if st.session_state.language == "Hindi":
+        return data["hi"]
+    return data["en"]
+
+
+def build_map() -> go.Figure:
+    codes = list(COUNTRIES.keys())
 
     fig = go.Figure(
         go.Choropleth(
-            locations=ISOS,
-            z=[k + 0.5 for k in range(n)],
-            zmin=0,
-            zmax=n,
-            colorscale=scale,
-            showscale=False,
-            text=[COUNTRIES[i]["short"] for i in ISOS],
-            customdata=[[COUNTRIES[i]["badge"], COUNTRIES[i]["era"]] for i in ISOS],
-            hovertemplate="<b>%{text}</b><br>%{customdata[0]}<br>%{customdata[1]}<extra></extra>",
-            marker=dict(line=dict(color=edges, width=1.4)),
-            hoverlabel=dict(
-                bgcolor="#0A1030",
-                bordercolor="rgba(243,238,226,0.4)",
-                font=dict(color="#F3EEE2", family="Figtree, sans-serif", size=14),
+            locations=codes,
+            z=list(range(len(codes))),
+            text=[COUNTRIES[x]["name"] for x in codes],
+            customdata=[
+                [
+                    COUNTRIES[x]["category"],
+                    COUNTRIES[x]["period"],
+                    COUNTRIES[x]["theme"],
+                ]
+                for x in codes
+            ],
+            colorscale=[
+                [0.0, "#A9874E"],
+                [0.25, "#D9B56D"],
+                [0.5, "#E9D5A5"],
+                [0.75, "#B58C4D"],
+                [1.0, "#D9B56D"],
+            ],
+            marker_line_color="rgba(255,255,255,0.40)",
+            marker_line_width=0.65,
+            colorbar=dict(
+                title=dict(
+                    text="",
+                    font=dict(color="#F4F0E6"),
+                ),
+                tickfont=dict(color="#F4F0E6"),
+                outlinewidth=0,
             ),
-            selected=dict(marker=dict(opacity=1)),
-            unselected=dict(marker=dict(opacity=1)),
+            hovertemplate=(
+                "<b>%{text}</b><br>"
+                "%{customdata[0]}<br>"
+                "%{customdata[1]}<br>"
+                "%{customdata[2]}"
+                "<extra></extra>"
+            ),
         )
     )
+
     fig.update_layout(
-        margin=dict(l=0, r=0, t=0, b=0),
-        height=580,
+        height=590,
+        margin=dict(l=0, r=0, t=10, b=0),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        dragmode="pan",
         geo=dict(
             bgcolor="rgba(0,0,0,0)",
             projection_type="natural earth",
-            lataxis_range=[-56, 84],
             showframe=False,
-            showcoastlines=False,
+            showcoastlines=True,
+            coastlinecolor="rgba(255,255,255,.12)",
             showland=True,
-            landcolor="#1A2552",
+            landcolor=COLORS["map_land"],
             showocean=True,
-            oceancolor="#0A1030",
+            oceancolor=COLORS["map_ocean"],
             showcountries=True,
-            countrycolor="rgba(243,238,226,.12)",
+            countrycolor="rgba(255,255,255,.12)",
             showlakes=False,
         ),
+        font=dict(
+            family="DM Sans",
+            color=COLORS["text"],
+        ),
     )
 
-    event = st.plotly_chart(
-        fig,
+    return fig
+
+
+def select_country(iso: str):
+    if iso in COUNTRIES:
+        st.session_state.selected_iso = iso
+        st.rerun()
+
+
+def show_header():
+    st.markdown(
+        """
+        <div class="hero">
+            <div class="eyebrow">A global cultural exploration</div>
+            <div class="hero-title">
+                The Gita & Mahabharata<br>Across the Globe
+            </div>
+            <div class="hero-subtitle">
+                Discover how one of the world's great epics travelled
+                across borders, influenced cultures, inspired art and
+                became part of a shared human heritage.
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def show_statistics():
+    categories = len(set(x["category"] for x in COUNTRIES.values()))
+
+    cols = st.columns(3)
+
+    stats = [
+        (str(len(COUNTRIES)), "Countries explored"),
+        (str(categories), "Cultural themes"),
+        ("2", "Epic texts"),
+    ]
+
+    for col, (number, label) in zip(cols, stats):
+        with col:
+            st.markdown(
+                f"""
+                <div class="stat-card">
+                    <div class="stat-number">{number}</div>
+                    <div class="stat-label">{label}</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+
+def show_country_card(iso: str):
+    data = COUNTRIES[iso]
+
+    st.markdown(
+        f"""
+        <div class="country-card">
+            <div class="country-card-title">
+                {data['flag']} {safe_text(data['name'])}
+            </div>
+            <div class="country-card-meta">
+                {safe_text(data['category'])} · {safe_text(data['period'])}
+            </div>
+            <div class="country-card-description">
+                {safe_text(data['theme'])}
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    if st.button(
+        "Explore country →",
+        key=f"explore_{iso}",
+        use_container_width=True,
+    ):
+        select_country(iso)
+
+
+def show_country_detail(iso: str):
+    data = get_country(iso)
+
+    # Navigation
+    codes = list(COUNTRIES.keys())
+    index = codes.index(iso)
+
+    previous_iso = codes[(index - 1) % len(codes)]
+    next_iso = codes[(index + 1) % len(codes)]
+
+    nav_left, nav_mid, nav_right = st.columns([1.2, 1, 1])
+
+    with nav_left:
+        if st.button("← Back to world map", use_container_width=True):
+            st.session_state.selected_iso = None
+            st.rerun()
+
+    with nav_mid:
+        if st.button("‹ Previous country", use_container_width=True):
+            select_country(previous_iso)
+
+    with nav_right:
+        if st.button("Next country ›", use_container_width=True):
+            select_country(next_iso)
+
+    st.markdown("---")
+
+    st.markdown(
+        f"""
+        <div class="detail-panel">
+            <div class="detail-meta">
+                {data['flag']} {safe_text(data['category'])}
+            </div>
+            <div class="detail-title">
+                {safe_text(data['name'])}
+            </div>
+            <div style="color:#A5AEC2; margin-bottom:1.2rem;">
+                {safe_text(data['official'])} · {safe_text(data['period'])}
+            </div>
+            <div style="font-family:'Playfair Display',serif;
+                        color:#D9B56D;font-size:1.35rem;">
+                {safe_text(data['theme'])}
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    left, right = st.columns([1.35, 1])
+
+    with left:
+        if st.session_state.language == "Hindi":
+            st.markdown("### ऐतिहासिक और सांस्कृतिक परिचय")
+        else:
+            st.markdown("### Historical and cultural overview")
+
+        st.markdown(
+            f'<div class="detail-body">{safe_text(get_description(data))}</div>',
+            unsafe_allow_html=True,
+        )
+
+    with right:
+        if st.session_state.language == "Hindi":
+            st.markdown("### मुख्य तथ्य")
+        else:
+            st.markdown("### Key highlights")
+
+        for item in data["evidence"]:
+            st.markdown(
+                f'<div class="evidence-item">{safe_text(item)}</div>',
+                unsafe_allow_html=True,
+            )
+
+    st.markdown(
+        """
+        <div class="notice">
+            <strong>Research note:</strong> This overview is an
+            introduction, not a complete scholarly catalogue.
+            Traditional associations, historical records and
+            archaeological evidence are different kinds of sources.
+            Verify specific object numbers, dates and inscriptions
+            before citing them in academic or public material.
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    st.markdown("### Continue your research")
+
+    query = quote_plus(data["search"])
+
+    st.markdown(
+        f"[Search research material about {safe_text(data['name'])} ↗]"
+        f"(https://www.google.com/search?q={query})"
+    )
+
+    st.markdown(
+        "[Explore the UNESCO World Heritage collection ↗]"
+        "(https://whc.unesco.org/)"
+    )
+
+    st.markdown(
+        "[Explore the British Library collections ↗]"
+        "(https://www.bl.uk/collection-guides)"
+    )
+
+
+# ============================================================
+# SIDEBAR
+# ============================================================
+
+with st.sidebar:
+    st.markdown(
+        """
+        <div style="padding:.5rem 0 1rem;">
+            <div style="font-size:2rem;color:#D9B56D;">ॐ</div>
+            <div style="font-family:'Playfair Display',serif;
+                        font-size:1.25rem;color:#F1D9A5;">
+                The Epic Atlas
+            </div>
+            <div style="color:#A5AEC2;font-size:.78rem;">
+                Gita & Mahabharata
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    st.markdown("### Navigation")
+
+    if st.button("🌍  World Explorer", use_container_width=True):
+        st.session_state.selected_iso = None
+        st.rerun()
+
+    st.markdown("---")
+
+    st.markdown("### Display language")
+
+    language = st.radio(
+        "Choose language",
+        ["English", "Hindi"],
+        index=0 if st.session_state.language == "English" else 1,
+        label_visibility="collapsed",
+    )
+
+    st.session_state.language = language
+
+    st.markdown("---")
+
+    st.markdown("### Explore by country")
+
+    country_names = {
+        f"{v['flag']} {v['name']}": k
+        for k, v in COUNTRIES.items()
+    }
+
+    selected_name = st.selectbox(
+        "Select a country",
+        ["Choose a country"] + sorted(country_names.keys()),
+        label_visibility="collapsed",
+    )
+
+    if selected_name != "Choose a country":
+        selected_code = country_names[selected_name]
+
+        if st.button(
+            "Open country",
+            use_container_width=True,
+        ):
+            select_country(selected_code)
+
+    st.markdown("---")
+
+    st.caption("A cultural research and exploration project.")
+
+
+# ============================================================
+# MAIN APPLICATION
+# ============================================================
+
+if st.session_state.selected_iso is None:
+
+    show_header()
+    show_statistics()
+
+    st.markdown("<br>", unsafe_allow_html=True)
+
+    st.markdown(
+        '<div class="section-label">Explore the world</div>'
+        '<div class="section-heading">A global journey through the epics</div>'
+        '<div class="section-description">'
+        'Select a highlighted country on the map or explore the directory below.'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+
+    # Map interaction
+    map_event = st.plotly_chart(
+        build_map(),
         use_container_width=True,
         theme=None,
-        key=f"map_{ss.map_nonce}",
+        key="global_epic_map",
         on_select="rerun",
         selection_mode="points",
-        config={"displayModeBar": False, "scrollZoom": True},
+        config={
+            "displayModeBar": False,
+            "scrollZoom": True,
+            "responsive": True,
+        },
     )
-    pts = event.selection.points if event and event.selection else []
-    if pts and pts[0].get("location") in COUNTRIES:
-        go_to(pts[0]["location"])
+
+    # Handle map selection safely
+    try:
+        selected_points = map_event.selection.points
+
+        if selected_points:
+            selected_location = selected_points[0].get("location")
+
+            if selected_location in COUNTRIES:
+                select_country(selected_location)
+
+    except (AttributeError, TypeError, IndexError):
+        pass
+
+    st.markdown("---")
 
     st.markdown(
-        '<div class="browse-title">Can’t tap a smaller country on the map?</div>'
-        '<div class="browse-sub">Select any of the 33 countries directly below.</div>',
+        '<div class="section-label">Country directory</div>'
+        '<div class="section-heading">Discover individual stories</div>'
+        '<div class="section-description">'
+        'Search the collection or filter it by cultural theme.'
+        '</div>',
         unsafe_allow_html=True,
     )
-    per_row = 6
-    for start in range(0, len(ISOS), per_row):
-        cols = st.columns(per_row)
-        for col, iso in zip(cols, ISOS[start:start + per_row]):
-            with col:
-                if st.button(f"{emoji_flag(iso)}  {COUNTRIES[iso]['short']}", key=f"go_{iso}"):
-                    go_to(iso)
 
-# ------------------------------------------------------------------ VIEW 2: country plate
+    filter_col1, filter_col2 = st.columns([2, 1])
+
+    with filter_col1:
+        search_term = st.text_input(
+            "Search countries",
+            placeholder="Search by country, theme or keyword...",
+            label_visibility="collapsed",
+        )
+
+    with filter_col2:
+        selected_category = st.selectbox(
+            "Filter by category",
+            CATEGORY_OPTIONS,
+            label_visibility="collapsed",
+        )
+
+    filtered = []
+
+    for iso, data in COUNTRIES.items():
+
+        searchable = " ".join([
+            data["name"],
+            data["official"],
+            data["category"],
+            data["theme"],
+            data["period"],
+            data["en"],
+            data["search"],
+        ]).lower()
+
+        matches_search = (
+            not search_term.strip()
+            or search_term.strip().lower() in searchable
+        )
+
+        matches_category = (
+            selected_category == "All categories"
+            or selected_category == data["category"]
+        )
+
+        if matches_search and matches_category:
+            filtered.append(iso)
+
+    st.caption(
+        f"Showing {len(filtered)} of {len(COUNTRIES)} countries"
+    )
+
+    if not filtered:
+        st.info("No countries match your search. Try another keyword.")
+
+    else:
+        # Responsive grid
+        for start in range(0, len(filtered), 3):
+
+            row_codes = filtered[start:start + 3]
+            columns = st.columns(3)
+
+            for col, iso in zip(columns, row_codes):
+                with col:
+                    show_country_card(iso)
+
 else:
-    iso = ss.selected_iso
-    d = COUNTRIES[iso]
-    pal = palette(iso)
-    idx = ISOS.index(iso)
+    show_country_detail(st.session_state.selected_iso)
 
-    left, _, mid, right = st.columns([1.4, 2.5, 1.2, 1.2])
-    with left:
-        if st.button("←  Back to the map", key="nav_back"):
-            ss.selected_iso = None
-            ss.map_nonce += 1
-            st.rerun()
-    with mid:
-        if st.button("‹  Previous", key="nav_prev"):
-            go_to(ISOS[(idx - 1) % len(ISOS)])
-    with right:
-        if st.button("Next  ›", key="nav_next"):
-            go_to(ISOS[(idx + 1) % len(ISOS)])
 
-    items = "".join(f"<li>{H.escape(x)}</li>" for x in d["highlights"])
-    st.markdown(
-        compact(
-            f"""
-        <div class="plate" style="--stripe-v:{stripes(pal, '180deg')};--stripe-h:{stripes(pal)};--accent:{accent(pal)};">
-          <div class="plate-flag"></div>
-          <div class="plate-main">
-            <div class="tags"><span class="tag">{H.escape(d['badge'])}</span><span class="era">{H.escape(d['era'])}</span></div>
-            <h1 class="name"><span class="fe">{emoji_flag(iso)}</span>{H.escape(d['name'])}</h1>
-            <div class="rule"></div>
-            <p class="work">{H.escape(d['title_en'])}</p>
-            <div class="texts">
-              <div class="col"><h3>The story</h3><p>{H.escape(d['summary_en'])}</p></div>
-              <div class="col hi"><h3>हिन्दी में</h3><h4>{H.escape(d['title_hi'])}</h4><p>{H.escape(d['summary_hi'])}</p></div>
-            </div>
-            <div class="evidence"><h3>Key evidence and artifacts</h3><ul>{items}</ul></div>
-          </div>
+# ============================================================
+# FOOTER
+# ============================================================
+
+st.markdown(
+    """
+    <div class="footer">
+        <div style="font-family:'Playfair Display',serif;
+                    color:#D9B56D;font-size:1.2rem;margin-bottom:.4rem;">
+            ॐ
         </div>
-        """
-        ),
-        unsafe_allow_html=True,
-    )
+        <div>
+            THE GITA & MAHABHARATA ACROSS THE GLOBE
+        </div>
+        <div style="margin-top:.4rem;">
+            Exploring literature, philosophy, history and cultural exchange.
+        </div>
+        <div style="margin-top:.8rem;font-size:.75rem;">
+            Historical summaries are introductory and should be
+            checked against primary sources and scholarly catalogues.
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)

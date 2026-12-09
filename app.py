@@ -1,12 +1,6 @@
 """
-GITA & MAHABHARATA ACROSS THE GLOBE
-A cultural exploration of the global influence of the Indian epics.
-
-Run:
-    streamlit run app.py
-
-Requirements:
-    pip install streamlit plotly pandas
+Single file: run with `streamlit run app.py`
+Requirements: pip install streamlit plotly pandas
 """
 
 from __future__ import annotations
@@ -23,7 +17,7 @@ import streamlit as st
 # ============================================================
 
 st.set_page_config(
-    page_title="Gita & Mahabharata Across the Globe",
+    page_title="Global Cultural Map",
     page_icon="🕉️",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -136,14 +130,21 @@ st.markdown(
         border-right: 1px solid var(--border);
     }
 
-    [data-testid="stSidebar"] * {
-        color: var(--text);
-        font-family: 'DM Sans', 'Noto Serif Devanagari', sans-serif;
+    /* Fix for "keyboard_double_arrow_left" text leak in Streamlit sidebar toggle */
+    [data-testid="stSidebarCollapseButton"] span,
+    [data-testid="collapsedControl"] span,
+    [data-testid="stIconMaterial"] {
+        font-family: 'Material Symbols Rounded', 'Material Icons', sans-serif !important;
+        font-size: 20px !important;
+        overflow: hidden !important;
+        width: 24px !important;
+        display: inline-block !important;
+        white-space: nowrap !important;
     }
 
     .block-container {
         max-width: 1450px;
-        padding-top: 1.2rem;
+        padding-top: 1rem;
         padding-bottom: 4rem;
     }
 
@@ -157,27 +158,10 @@ st.markdown(
         font-family: 'DM Sans', 'Noto Serif Devanagari', sans-serif;
     }
 
-    /* Top Bar & Map Stage */
-    .top-bar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.75rem;
-        margin-bottom: 0.6rem;
-    }
-
-    .top-brand {
-        font-family: 'Playfair Display', 'Noto Serif Devanagari', serif;
-        font-size: clamp(1.35rem, 2.5vw, 1.95rem);
-        font-weight: 700;
-        color: var(--gold-light);
-        letter-spacing: 0.01em;
-    }
-
     .top-hint {
         color: var(--muted);
-        font-size: 0.92rem;
+        font-size: 0.96rem;
+        padding-top: 0.35rem;
     }
 
     @keyframes mapEntrance {
@@ -202,7 +186,7 @@ st.markdown(
         animation: mapEntrance 0.75s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
-    /* Hero Banner (Below Map) */
+    /* Hero Banner (Below Map, No App Name) */
     .hero {
         padding: 2.2rem 2.4rem;
         border: 1px solid var(--border);
@@ -226,31 +210,12 @@ st.markdown(
         pointer-events: none;
     }
 
-    .eyebrow {
-        color: var(--gold);
-        letter-spacing: .2em;
-        text-transform: uppercase;
-        font-size: .78rem;
-        font-weight: 700;
-        margin-bottom: .6rem;
-    }
-
-    .hero-title {
-        font-family: 'Playfair Display', 'Noto Serif Devanagari', serif;
-        font-size: clamp(1.9rem, 4vw, 3.3rem);
-        line-height: 1.15;
-        font-weight: 700;
-        color: var(--text);
-        max-width: 850px;
-        margin: 0;
-    }
-
     .hero-subtitle {
-        color: var(--muted);
-        font-size: 1.03rem;
-        line-height: 1.8;
-        max-width: 740px;
-        margin-top: .85rem;
+        color: var(--text);
+        font-size: 1.12rem;
+        line-height: 1.85;
+        max-width: 780px;
+        margin: 0;
     }
 
     .stat-card {
@@ -1803,7 +1768,6 @@ def build_flag_map() -> go.Figure:
     codes = list(COUNTRIES.keys())
     n = len(codes)
 
-    # Every country is filled with its primary national flag color
     fills = [palette(code)[0] for code in codes]
     edges = [palette(code)[1] if len(palette(code)) > 1 else "#FFFFFF" for code in codes]
 
@@ -1847,7 +1811,7 @@ def build_flag_map() -> go.Figure:
     )
 
     fig.update_layout(
-        height=580,
+        height=590,
         margin=dict(l=0, r=0, t=0, b=0),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
@@ -1872,21 +1836,13 @@ def build_flag_map() -> go.Figure:
 
 
 def show_top_language_bar():
-    col_title, col_lang = st.columns([3.2, 1.1])
-    with col_title:
-        title_txt = t(
-            "🕉️ The Gita & Mahabharata Across the Globe",
-            "🕉️ विश्व भर में श्रीमद्भगवद्गीता एवं महाभारत की उपस्थिति",
-        )
+    col_hint, col_lang = st.columns([3.2, 1.1])
+    with col_hint:
         hint_txt = t(
-            "Each highlighted nation is shaded in its national flag color — tap any country on the map to explore.",
-            "प्रत्येक देश अपने राष्ट्रीय ध्वज के रंग में दर्शाया गया है — इतिहास देखने के लिए मानचित्र पर किसी भी देश को स्पर्श करें।",
+            "Tap any flag-colored country on the map to explore its heritage.",
+            "विरासत देखने के लिए मानचित्र पर अपने राष्ट्रीय ध्वज के रंग में दर्शाए गए किसी भी देश को स्पर्श करें।",
         )
-        st.markdown(
-            f'<div class="top-brand">{title_txt}</div>'
-            f'<div class="top-hint">{hint_txt}</div>',
-            unsafe_allow_html=True,
-        )
+        st.markdown(f'<div class="top-hint">{hint_txt}</div>', unsafe_allow_html=True)
     with col_lang:
         lang_choice = st.radio(
             "Language",
@@ -1906,16 +1862,12 @@ def show_header_and_stats():
     st.markdown(
         f"""
         <div class="hero">
-            <div class="eyebrow">{t("A GLOBAL CULTURAL EXPLORATION", "एक वैश्विक सांस्कृतिक यात्रा")}</div>
-            <div class="hero-title">
-                {t("The Gita & Mahabharata<br>Across the Globe", "विश्व भर में भगवद्गीता<br>और महाभारत की विरासत")}
-            </div>
-            <div class="hero-subtitle">
+            <p class="hero-subtitle">
                 {t(
-                    "Discover how India's great Sanskrit epics travelled across continents—through ancient stone inscriptions, temple bas-reliefs, palm-leaf manuscripts, shadow puppetry, world theatre, and landmark translations.",
-                    "जानिए कैसे भारत के महान संस्कृत महाकाव्य प्राचीन शिलालेखों, मंदिर की नक्काशियों, ताड़पत्र पांडुलिपियों, छाया-कठपुतली कला, विश्व रंगमंच और ऐतिहासिक अनुवादों के माध्यम से विश्व की साझा सांस्कृतिक विरासत बने।"
+                    "Discover how the Bhagavad Gita and Mahabharata travelled across continents—through ancient stone inscriptions, temple bas-reliefs, palm-leaf manuscripts, shadow puppetry, world theatre, and landmark translations.",
+                    "जानिए कैसे श्रीमद्भगवद्गीता और महाभारत प्राचीन शिलालेखों, मंदिर की नक्काशियों, ताड़पत्र पांडुलिपियों, छाया-कठपुतली कला, विश्व रंगमंच और ऐतिहासिक अनुवादों के माध्यम से विश्व की साझा सांस्कृतिक विरासत बने।"
                 )}
-            </div>
+            </p>
         </div>
         """,
         unsafe_allow_html=True,
@@ -2084,26 +2036,20 @@ def show_country_detail(iso: str):
 
 
 # ============================================================
-# SIDEBAR
+# SIDEBAR (NO APP NAME)
 # ============================================================
 
 with st.sidebar:
     st.markdown(
         """
-        <div style="padding:.5rem 0 1rem;">
-            <div style="font-size:2rem;color:#D9B56D;">ॐ</div>
-            <div style="font-family:'Playfair Display',serif;font-size:1.25rem;color:#F1D9A5;">
-                The Epic Atlas
-            </div>
-            <div style="color:#A5AEC2;font-size:.82rem;">
-                Gita & Mahabharata (33 Nations)
-            </div>
+        <div style="padding:.25rem 0 .75rem;">
+            <div style="font-size:2.2rem;color:#D9B56D;line-height:1;">ॐ</div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    if st.button(t("🌍  World Explorer", "🌍  विश्व मानचित्र"), use_container_width=True):
+    if st.button(t("🌍  World Map", "🌍  विश्व मानचित्र"), use_container_width=True):
         st.session_state.selected_iso = None
         st.session_state.map_nonce += 1
         st.rerun()
@@ -2131,7 +2077,6 @@ with st.sidebar:
 # ============================================================
 
 if st.session_state.selected_iso is None:
-    # 1. MAP AT THE VERY TOP
     show_top_language_bar()
 
     map_event = st.plotly_chart(
@@ -2157,12 +2102,10 @@ if st.session_state.selected_iso is None:
     except (AttributeError, TypeError, IndexError):
         pass
 
-    # 2. HERO & STATISTICS BELOW MAP
     show_header_and_stats()
 
     st.markdown("---")
 
-    # 3. DIRECTORY BELOW
     st.markdown(
         f'<div class="section-label">{t("COUNTRY DIRECTORY", "देश निर्देशिका")}</div>'
         f'<div class="section-heading">{t("Discover all 33 countries", "सभी 33 देशों की विरासत देखें")}</div>'
@@ -2227,15 +2170,14 @@ else:
 
 
 # ============================================================
-# FOOTER
+# FOOTER (NO APP NAME)
 # ============================================================
 
 st.markdown(
     f"""
     <div class="footer">
-        <div style="font-family:'Playfair Display',serif;color:#D9B56D;font-size:1.2rem;margin-bottom:.4rem;">ॐ</div>
-        <div>{t("THE GITA & MAHABHARATA ACROSS THE GLOBE", "विश्व भर में श्रीमद्भगवद्गीता एवं महाभारत")}</div>
-        <div style="margin-top:.4rem;">
+        <div style="font-family:'Playfair Display',serif;color:#D9B56D;font-size:1.3rem;margin-bottom:.4rem;">ॐ</div>
+        <div>
             {t("Exploring literature, philosophy, art, inscriptions, and cultural exchange across 33 nations.", "33 देशों में साहित्य, दर्शन, कला, शिलालेख और सांस्कृतिक आदान-प्रदान का अन्वेषण।")}
         </div>
     </div>

@@ -64,6 +64,20 @@ FLAGS = {
     "PAK": ["#1B8A4B", "#FFFFFF"],
 }
 
+# Coordinates for small/island nations so they have large, tappable pins on the map
+SMALL_COUNTRY_PINS = {
+    "SGP": (1.3521, 103.8198),
+    "MUS": (-20.3484, 57.5522),
+    "TTO": (10.6918, -61.2225),
+    "ISR": (31.0461, 34.8516),
+    "NLD": (52.1326, 5.2913),
+    "LKA": (7.8731, 80.7718),
+    "NPL": (28.3949, 84.1240),
+    "KHM": (12.5657, 104.9910),
+    "LAO": (19.8563, 102.4955),
+    "CZE": (49.8175, 15.4730),
+}
+
 FALLBACK_PALETTE = ["#D9B56D", "#FFFFFF"]
 
 
@@ -85,7 +99,6 @@ def luminance(hex_color: str) -> float:
 
 
 def accent_color(colors: list[str]) -> str:
-    """Pick the highest-contrast flag color against the dark surface (#111A32)."""
     bg_lum = luminance("#111A32")
     candidates = [c for c in colors if luminance(c) < 0.90] or colors
     best = max(candidates, key=lambda c: (luminance(c) + 0.05) / (bg_lum + 0.05))
@@ -186,7 +199,6 @@ st.markdown(
         animation: mapEntrance 0.75s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
-    /* Hero Banner (Below Map, No App Name) */
     .hero {
         padding: 2.2rem 2.4rem;
         border: 1px solid var(--border);
@@ -260,7 +272,6 @@ st.markdown(
         margin-bottom: 1rem;
     }
 
-    /* Directory Country Cards with Flag Top Accent */
     .country-card {
         background: linear-gradient(145deg, #172340, #10192F);
         border: 1px solid var(--border);
@@ -302,7 +313,6 @@ st.markdown(
         margin-top: .65rem;
     }
 
-    /* 3D Anamorphic Emergence for Country Detail View */
     @keyframes anamorphicEmerge {
         0% {
             opacity: 0;
@@ -482,10 +492,11 @@ st.markdown(
         color: #F4F0E6;
         border: 1px solid rgba(217,181,109,.28);
         border-radius: 10px;
-        min-height: 44px;
+        min-height: 46px;
         font-weight: 600;
         font-family: 'DM Sans', 'Noto Serif Devanagari', sans-serif;
         transition: all .2s ease;
+        cursor: pointer;
     }
 
     div.stButton > button:hover {
@@ -513,7 +524,7 @@ st.markdown(
 
 
 # ============================================================
-# COMPLETE 33-COUNTRY DATABASE (FROM YOUR PDF)
+# COMPLETE 33-COUNTRY DATABASE
 # ============================================================
 
 COUNTRIES = {
@@ -1729,7 +1740,7 @@ COUNTRIES = {
 
 
 # ============================================================
-# SESSION STATE
+# SESSION STATE & CALLBACKS (RELIABLE SINGLE-TAP NAVIGATION)
 # ============================================================
 
 if "selected_iso" not in st.session_state:
@@ -1742,12 +1753,19 @@ if "map_nonce" not in st.session_state:
     st.session_state.map_nonce = 0
 
 
-# ============================================================
-# HELPER FUNCTIONS
-# ============================================================
+def cb_select_country(iso: str):
+    if iso in COUNTRIES:
+        st.session_state.selected_iso = iso
 
-def safe_text(value: str) -> str:
-    return html.escape(str(value))
+
+def cb_back_to_map():
+    st.session_state.selected_iso = None
+    st.session_state.map_nonce += 1
+
+
+def cb_set_lang(widget_key: str):
+    choice = st.session_state.get(widget_key, "English")
+    st.session_state.language = "Hindi" if choice == "हिन्दी" else "English"
 
 
 def is_hindi() -> bool:
@@ -1758,11 +1776,13 @@ def t(en_text: str, hi_text: str) -> str:
     return hi_text if is_hindi() else en_text
 
 
-def select_country(iso: str):
-    if iso in COUNTRIES:
-        st.session_state.selected_iso = iso
-        st.rerun()
+def safe_text(value: str) -> str:
+    return html.escape(str(value))
 
+
+# ============================================================
+# MAP BUILDER (CHOROPLETH + TAPPABLE PINS FOR SMALL NATIONS)
+# ============================================================
 
 def build_flag_map() -> go.Figure:
     codes = list(COUNTRIES.keys())
@@ -1781,14 +1801,17 @@ def build_flag_map() -> go.Figure:
     periods = [COUNTRIES[c]["period_hi"] if is_hindi() else COUNTRIES[c]["period"] for c in codes]
     themes = [COUNTRIES[c]["theme_hi"] if is_hindi() else COUNTRIES[c]["theme"] for c in codes]
 
-    fig = go.Figure(
+    fig = go.Figure()
+
+    # Layer 1: Flag-colored country polygons
+    fig.add_trace(
         go.Choropleth(
             locations=codes,
             z=[i + 0.5 for i in range(n)],
             zmin=0,
             zmax=n,
             text=names,
-            customdata=list(zip(cats, periods, themes)),
+            customdata=list(zip(codes, cats, periods, themes)),
             colorscale=discrete_scale,
             showscale=False,
             marker=dict(
@@ -1801,12 +1824,57 @@ def build_flag_map() -> go.Figure:
             ),
             hovertemplate=(
                 "<b>%{text}</b><br>"
-                "%{customdata[0]} · %{customdata[1]}<br>"
-                "%{customdata[2]}"
+                "%{customdata[1]} · %{customdata[2]}<br>"
+                "%{customdata[3]}"
                 "<extra></extra>"
             ),
             selected=dict(marker=dict(opacity=1)),
             unselected=dict(marker=dict(opacity=1)),
+        )
+    )
+
+    # Layer 2: Touch-friendly glowing pins for small/island nations
+    pin_codes = [c for c in SMALL_COUNTRY_PINS if c in COUNTRIES]
+    pin_lats = [SMALL_COUNTRY_PINS[c][0] for c in pin_codes]
+    pin_lons = [SMALL_COUNTRY_PINS[c][1] for c in pin_codes]
+    pin_names = [COUNTRIES[c]["name_hi"] if is_hindi() else COUNTRIES[c]["name"] for c in pin_codes]
+    pin_colors = [palette(c)[0] for c in pin_codes]
+    pin_borders = [palette(c)[1] if len(palette(c)) > 1 else "#FFFFFF" for c in pin_codes]
+    pin_custom = [
+        [
+            c,
+            COUNTRIES[c]["category_hi"] if is_hindi() else COUNTRIES[c]["category"],
+            COUNTRIES[c]["period_hi"] if is_hindi() else COUNTRIES[c]["period"],
+            COUNTRIES[c]["theme_hi"] if is_hindi() else COUNTRIES[c]["theme"],
+        ]
+        for c in pin_codes
+    ]
+
+    fig.add_trace(
+        go.Scattergeo(
+            lat=pin_lats,
+            lon=pin_lons,
+            mode="markers",
+            text=pin_names,
+            customdata=pin_custom,
+            marker=dict(
+                size=14,
+                color=pin_colors,
+                line=dict(width=2, color=pin_borders),
+                symbol="circle",
+            ),
+            hoverlabel=dict(
+                bgcolor="#0B1226",
+                bordercolor="rgba(217,181,109,0.55)",
+                font=dict(color="#F4F0E6", family="DM Sans, Noto Serif Devanagari, sans-serif", size=14),
+            ),
+            hovertemplate=(
+                "<b>%{text}</b><br>"
+                "%{customdata[1]} · %{customdata[2]}<br>"
+                "%{customdata[3]}"
+                "<extra></extra>"
+            ),
+            showlegend=False,
         )
     )
 
@@ -1839,23 +1907,21 @@ def show_top_language_bar():
     col_hint, col_lang = st.columns([3.2, 1.1])
     with col_hint:
         hint_txt = t(
-            "Tap any flag-colored country on the map to explore its heritage.",
-            "विरासत देखने के लिए मानचित्र पर अपने राष्ट्रीय ध्वज के रंग में दर्शाए गए किसी भी देश को स्पर्श करें।",
+            "Tap any flag-colored country or pin on the map to explore its heritage.",
+            "विरासत देखने के लिए मानचित्र पर अपने राष्ट्रीय ध्वज के रंग में दर्शाए गए किसी भी देश या बिंदु को स्पर्श करें।",
         )
         st.markdown(f'<div class="top-hint">{hint_txt}</div>', unsafe_allow_html=True)
     with col_lang:
-        lang_choice = st.radio(
+        st.radio(
             "Language",
             ["English", "हिन्दी"],
             index=1 if is_hindi() else 0,
             horizontal=True,
             label_visibility="collapsed",
             key="top_lang_switch",
+            on_change=cb_set_lang,
+            args=("top_lang_switch",),
         )
-        new_lang = "Hindi" if lang_choice == "हिन्दी" else "English"
-        if new_lang != st.session_state.language:
-            st.session_state.language = new_lang
-            st.rerun()
 
 
 def show_header_and_stats():
@@ -1913,12 +1979,13 @@ def show_country_card(iso: str):
         unsafe_allow_html=True,
     )
 
-    if st.button(
+    st.button(
         t("Explore country →", "विस्तार से देखें →"),
         key=f"explore_{iso}",
         use_container_width=True,
-    ):
-        select_country(iso)
+        on_click=cb_select_country,
+        args=(iso,),
+    )
 
 
 def show_country_detail(iso: str):
@@ -1934,32 +2001,42 @@ def show_country_detail(iso: str):
     nav_left, nav_mid, nav_right, nav_lang = st.columns([1.3, 1.1, 1.1, 1.1])
 
     with nav_left:
-        if st.button(t("← Back to world map", "← विश्व मानचित्र पर लौटें"), use_container_width=True):
-            st.session_state.selected_iso = None
-            st.session_state.map_nonce += 1
-            st.rerun()
+        st.button(
+            t("← Back to world map", "← विश्व मानचित्र पर लौटें"),
+            key=f"btn_back_{iso}",
+            use_container_width=True,
+            on_click=cb_back_to_map,
+        )
 
     with nav_mid:
-        if st.button(t("‹ Previous country", "‹ पिछला देश"), use_container_width=True):
-            select_country(previous_iso)
+        st.button(
+            t("‹ Previous country", "‹ पिछला देश"),
+            key=f"btn_prev_{iso}",
+            use_container_width=True,
+            on_click=cb_select_country,
+            args=(previous_iso,),
+        )
 
     with nav_right:
-        if st.button(t("Next country ›", "अगला देश ›"), use_container_width=True):
-            select_country(next_iso)
+        st.button(
+            t("Next country ›", "अगला देश ›"),
+            key=f"btn_next_{iso}",
+            use_container_width=True,
+            on_click=cb_select_country,
+            args=(next_iso,),
+        )
 
     with nav_lang:
-        lang_choice = st.radio(
+        st.radio(
             "Language",
             ["English", "हिन्दी"],
             index=1 if is_hindi() else 0,
             horizontal=True,
             label_visibility="collapsed",
-            key="detail_lang_switch",
+            key=f"detail_lang_switch_{iso}",
+            on_change=cb_set_lang,
+            args=(f"detail_lang_switch_{iso}",),
         )
-        new_lang = "Hindi" if lang_choice == "हिन्दी" else "English"
-        if new_lang != st.session_state.language:
-            st.session_state.language = new_lang
-            st.rerun()
 
     c_name = data["name_hi"] if is_hindi() else data["name"]
     c_cat = data["category_hi"] if is_hindi() else data["category"]
@@ -2036,7 +2113,7 @@ def show_country_detail(iso: str):
 
 
 # ============================================================
-# SIDEBAR (NO APP NAME)
+# SIDEBAR (NO APP NAME, RELIABLE CALLBACKS)
 # ============================================================
 
 with st.sidebar:
@@ -2049,10 +2126,12 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
 
-    if st.button(t("🌍  World Map", "🌍  विश्व मानचित्र"), use_container_width=True):
-        st.session_state.selected_iso = None
-        st.session_state.map_nonce += 1
-        st.rerun()
+    st.button(
+        t("🌍  World Map", "🌍  विश्व मानचित्र"),
+        key="sidebar_world_map_btn",
+        use_container_width=True,
+        on_click=cb_back_to_map,
+    )
 
     st.markdown("---")
     st.markdown(f"### {t('Explore by country', 'देश के अनुसार चुनें')}")
@@ -2065,11 +2144,18 @@ with st.sidebar:
     selected_name = st.selectbox(
         "Select a country",
         [placeholder_opt] + sorted(country_names.keys()),
+        key="sidebar_country_select",
         label_visibility="collapsed",
     )
     if selected_name != placeholder_opt:
-        if st.button(t("Open country", "देश खोलें"), use_container_width=True):
-            select_country(country_names[selected_name])
+        chosen_iso = country_names[selected_name]
+        st.button(
+            t("Open country", "देश खोलें"),
+            key=f"sidebar_open_{chosen_iso}",
+            use_container_width=True,
+            on_click=cb_select_country,
+            args=(chosen_iso,),
+        )
 
 
 # ============================================================
@@ -2093,12 +2179,17 @@ if st.session_state.selected_iso is None:
         },
     )
 
+    # Extract ISO code whether the user tapped a Choropleth country or a Scattergeo pin
     try:
         selected_points = map_event.selection.points
         if selected_points:
-            selected_location = selected_points[0].get("location")
-            if selected_location in COUNTRIES:
-                select_country(selected_location)
+            pt = selected_points[0]
+            clicked_iso = pt.get("location")
+            if not clicked_iso and isinstance(pt.get("customdata"), list) and pt["customdata"]:
+                clicked_iso = pt["customdata"][0]
+            if clicked_iso in COUNTRIES:
+                st.session_state.selected_iso = clicked_iso
+                st.rerun()
     except (AttributeError, TypeError, IndexError):
         pass
 
@@ -2119,6 +2210,7 @@ if st.session_state.selected_iso is None:
         search_term = st.text_input(
             "Search countries",
             placeholder=t("Search country, Angkor, Wilkins, Wayang, Kurukshetra...", "खोजें: कंबोडिया, अंगकोर, विल्किन्स, वायंग, कुरुक्षेत्र..."),
+            key="dir_search_input",
             label_visibility="collapsed",
         )
 
@@ -2131,6 +2223,7 @@ if st.session_state.selected_iso is None:
         selected_category = st.selectbox(
             "Filter by category",
             unique_cats,
+            key="dir_category_select",
             label_visibility="collapsed",
         )
 
@@ -2170,7 +2263,7 @@ else:
 
 
 # ============================================================
-# FOOTER (NO APP NAME)
+# FOOTER
 # ============================================================
 
 st.markdown(

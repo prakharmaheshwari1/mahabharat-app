@@ -1,6 +1,6 @@
 """
 Single file: run with `streamlit run app.py`
-Requirements: pip install -r requirements.txt
+Requirements: pip install -r requirements.txt   (streamlit, plotly)
 """
 
 from __future__ import annotations
@@ -122,6 +122,7 @@ st.markdown(
         --text: #F4F0E6;
         --muted: #A5AEC2;
         --border: rgba(217,181,109,.22);
+        --ease-out: cubic-bezier(.22, 1, .36, 1);
     }
 
     .stApp {
@@ -486,33 +487,79 @@ st.markdown(
         font-size: .85rem;
     }
 
+    /* ---------- Buttons: always clickable + smooth motion ---------- */
+    div[data-testid="stButton"],
+    div.stButton {
+        position: relative !important;
+        z-index: 9999 !important;
+        pointer-events: auto !important;
+    }
+
     div.stButton > button {
-        background: #172340;
-        color: #F4F0E6;
-        border: 1px solid rgba(217,181,109,.28);
-        border-radius: 10px;
-        min-height: 46px;
-        font-weight: 600;
+        position: relative !important;
+        z-index: 9999 !important;
+        pointer-events: auto !important;
+        overflow: hidden !important;
+        background: #172340 !important;
+        color: #F4F0E6 !important;
+        border: 1px solid rgba(217,181,109,.45) !important;
+        border-radius: 10px !important;
+        min-height: 46px !important;
+        font-weight: 600 !important;
         font-family: 'DM Sans', 'Noto Serif Devanagari', sans-serif;
-        transition: all .2s ease;
-        cursor: pointer;
+        cursor: pointer !important;
+        box-shadow: 0 2px 0 rgba(0,0,0,.25), 0 8px 18px rgba(2,5,18,.35) !important;
+        transition:
+            transform .28s var(--ease-out),
+            box-shadow .28s var(--ease-out),
+            border-color .28s ease,
+            background-color .28s ease,
+            color .28s ease !important;
+        will-change: transform;
+    }
+
+    /* gold shine that sweeps across on hover */
+    div.stButton > button::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(110deg, transparent 30%, rgba(241,217,165,.22) 50%, transparent 70%);
+        transform: translateX(-120%);
+        transition: transform .7s var(--ease-out);
+        pointer-events: none;
     }
 
     div.stButton > button:hover:not(:disabled) {
-        border-color: #D9B56D;
-        color: #F1D9A5;
-        background: #202E4D;
+        border-color: #FFD700 !important;
+        color: #FFFFFF !important;
+        background: #24355E !important;
+        transform: translateY(-3px);
+        box-shadow: 0 2px 0 rgba(0,0,0,.25), 0 14px 28px rgba(2,5,18,.5), 0 0 0 3px rgba(255,215,0,.12) !important;
+    }
+
+    div.stButton > button:hover:not(:disabled)::before {
+        transform: translateX(120%);
+    }
+
+    /* press-down feel on click or tap */
+    div.stButton > button:active:not(:disabled) {
+        transform: translateY(0) scale(.97);
+        transition-duration: .08s !important;
+        box-shadow: 0 1px 0 rgba(0,0,0,.25), 0 4px 10px rgba(2,5,18,.4) !important;
     }
 
     div.stButton > button:focus-visible {
-        outline: 2px solid #F1D9A5;
-        outline-offset: 2px;
+        outline: 2px solid #F1D9A5 !important;
+        outline-offset: 3px !important;
     }
 
     div.stButton > button:disabled {
-        opacity: 0.45;
-        cursor: not-allowed;
+        opacity: .45 !important;
+        cursor: not-allowed !important;
+        transform: none !important;
+        box-shadow: none !important;
     }
+    div.stButton > button:disabled::before { display: none; }
 
     @media(max-width: 768px) {
         .hero { padding: 1.6rem 1.3rem; }
@@ -524,6 +571,14 @@ st.markdown(
         * {
             animation: none !important;
             transition: none !important;
+        }
+        div.stButton > button,
+        div.stButton > button::before {
+            transition: none !important;
+        }
+        div.stButton > button:hover:not(:disabled),
+        div.stButton > button:active:not(:disabled) {
+            transform: none !important;
         }
     }
     </style>
